@@ -37,6 +37,10 @@
 *.exe
 *.out
 *.app
+/life_cycles
+/life_search
+/ship_search
+/soup_mine
 
 # Build directories
 [Bb]uild/
