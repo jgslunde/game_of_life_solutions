@@ -1,0 +1,79 @@
+{
+  "width": 6,
+  "height": 5,
+  "boundary": "infinite",
+  "torus": false,
+  "mode": "spaceship",
+  "patternFilter": "spaceships",
+  "symmetryDedup": true,
+  "pruned": true,
+  "hasBasins": false,
+  "bitOrder": "row-major: bit (row * width + col) is cell (row, col)",
+  "patternCount": 1,
+  "elementaryCycles": 1,
+  "cycles": [
+    {
+      "id": 1,
+      "period": 4,
+      "dx": 2,
+      "dy": 0,
+      "speed": "c/2 orth",
+      "bboxWidth": 6,
+      "bboxHeight": 5,
+      "minBoard": [
+        6,
+        5
+      ],
+      "alive": 11,
+      "cycleMinAlive": 11,
+      "cycleMaxAlive": 15,
+      "mask": 71698558,
+      "maskHex": "0x446087e",
+      "cycleMask": 71698558,
+      "cycleMaskHex": "0x446087e",
+      "placements": 8,
+      "elementary": true,
+      "components": 1,
+      "componentPeriods": [
+        4
+      ],
+      "name": "MWSS (Middleweight spaceship)",
+      "phases": [
+        71698558,
+        6518734,
+        1048970308,
+        3800536
+      ],
+      "grids": [
+        [
+          ".#####",
+          "#....#",
+          ".....#",
+          "#...#.",
+          "..#..."
+        ],
+        [
+          ".###..",
+          "#####.",
+          "###.##",
+          "...##.",
+          "......"
+        ],
+        [
+          "..#...",
+          "#...#.",
+          ".....#",
+          "#....#",
+          ".#####"
+        ],
+        [
+          "...##.",
+          "###.##",
+          "#####.",
+          ".###..",
+          "......"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "width": 3,
+  "height": 3,
+  "boundary": "infinite",
+  "torus": false,
+  "mode": "spaceship",
+  "patternFilter": "spaceships",
+  "symmetryDedup": true,
+  "pruned": true,
+  "hasBasins": false,
+  "bitOrder": "row-major: bit (row * width + col) is cell (row, col)",
+  "patternCount": 1,
+  "elementaryCycles": 1,
+  "cycles": [
+    {
+      "id": 1,
+      "period": 4,
+      "dx": 1,
+      "dy": 1,
+      "speed": "c/4 diag",
+      "bboxWidth": 3,
+      "bboxHeight": 3,
+      "minBoard": [
+        3,
+        3
+      ],
+      "alive": 5,
+      "cycleMinAlive": 5,
+      "cycleMaxAlive": 5,
+      "mask": 181,
+      "maskHex": "0xb5",
+      "cycleMask": 181,
+      "cycleMaskHex": "0xb5",
+      "placements": 60,
+      "elementary": true,
+      "components": 1,
+      "componentPeriods": [
+        4
+      ],
+      "name": "Glider",
+      "phases": [
+        181,
+        428,
+        241,
+        482
+      ],
+      "grids": [
+        [
+          "#.#",
+          ".##",
+          ".#."
+        ],
+        [
+          "..#",
+          "#.#",
+          ".##"
+        ],
+        [
+          "#..",
+          ".##",
+          "##."
+        ],
+        [
+          ".#.",
+          "..#",
+          "###"
+        ]
+      ]
+    }
+  ]
+}

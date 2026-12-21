@@ -1,0 +1,79 @@
+{
+  "width": 7,
+  "height": 5,
+  "boundary": "infinite",
+  "torus": false,
+  "mode": "spaceship",
+  "patternFilter": "spaceships",
+  "symmetryDedup": true,
+  "pruned": true,
+  "hasBasins": false,
+  "bitOrder": "row-major: bit (row * width + col) is cell (row, col)",
+  "patternCount": 1,
+  "elementaryCycles": 1,
+  "cycles": [
+    {
+      "id": 1,
+      "period": 4,
+      "dx": 2,
+      "dy": 0,
+      "speed": "c/2 orth",
+      "bboxWidth": 7,
+      "bboxHeight": 5,
+      "minBoard": [
+        7,
+        5
+      ],
+      "alive": 13,
+      "cycleMinAlive": 13,
+      "cycleMaxAlive": 18,
+      "mask": 3291488510,
+      "maskHex": "0xc43020fe",
+      "cycleMask": 3291488510,
+      "cycleMaskHex": "0xc43020fe",
+      "placements": 4,
+      "elementary": true,
+      "components": 1,
+      "componentPeriods": [
+        4
+      ],
+      "name": "HWSS (Heavyweight spaceship)",
+      "phases": [
+        3291488510,
+        102490014,
+        33960235148,
+        63961008
+      ],
+      "grids": [
+        [
+          ".######",
+          "#.....#",
+          "......#",
+          "#....#.",
+          "..##..."
+        ],
+        [
+          ".####..",
+          "######.",
+          "####.##",
+          "....##.",
+          "......."
+        ],
+        [
+          "..##...",
+          "#....#.",
+          "......#",
+          "#.....#",
+          ".######"
+        ],
+        [
+          "....##.",
+          "####.##",
+          "######.",
+          ".####..",
+          "......."
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "width": 3,
+  "height": 2,
+  "boundary": "infinite",
+  "torus": false,
+  "mode": "cycle",
+  "patternFilter": "static",
+  "symmetryDedup": true,
+  "pruned": true,
+  "hasBasins": true,
+  "bitOrder": "row-major: bit (row * width + col) is cell (row, col)",
+  "totalStates": 64,
+  "repeatingStates": 14,
+  "dyingStates": 33,
+  "escapedStates": 17,
+  "uniqueConcreteCycles": 2,
+  "uniqueSymmetryCycles": 1,
+  "prunedFromSmaller": 1,
+  "prunedComposite": 0,
+  "prunedDuplicate": 0,
+  "patternCount": 0,
+  "elementaryCycles": 0,
+  "runtimeMs": 0.54,
+  "decompMs": 0.19,
+  "cycles": [
+  ]
+}

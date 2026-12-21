@@ -1,0 +1,75 @@
+{
+  "width": 5,
+  "height": 4,
+  "boundary": "infinite",
+  "torus": false,
+  "mode": "spaceship",
+  "patternFilter": "spaceships",
+  "symmetryDedup": true,
+  "pruned": true,
+  "hasBasins": false,
+  "bitOrder": "row-major: bit (row * width + col) is cell (row, col)",
+  "patternCount": 1,
+  "elementaryCycles": 1,
+  "cycles": [
+    {
+      "id": 1,
+      "period": 4,
+      "dx": 2,
+      "dy": 0,
+      "speed": "c/2 orth",
+      "bboxWidth": 5,
+      "bboxHeight": 4,
+      "minBoard": [
+        5,
+        4
+      ],
+      "alive": 9,
+      "cycleMinAlive": 9,
+      "cycleMaxAlive": 12,
+      "mask": 1000969,
+      "maskHex": "0xf4609",
+      "cycleMask": 1000969,
+      "cycleMaskHex": "0xf4609",
+      "placements": 24,
+      "elementary": true,
+      "components": 1,
+      "componentPeriods": [
+        4
+      ],
+      "name": "LWSS (Lightweight spaceship)",
+      "phases": [
+        1000969,
+        212844,
+        311870,
+        421350
+      ],
+      "grids": [
+        [
+          "#..#.",
+          "....#",
+          "#...#",
+          ".####"
+        ],
+        [
+          "..##.",
+          "##.##",
+          "####.",
+          ".##.."
+        ],
+        [
+          ".####",
+          "#...#",
+          "....#",
+          "#..#."
+        ],
+        [
+          ".##..",
+          "####.",
+          "##.##",
+          "..##."
+        ]
+      ]
+    }
+  ]
+}

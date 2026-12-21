@@ -1,0 +1,565 @@
+{
+  "width": 8,
+  "height": 8,
+  "boundary": "infinite",
+  "torus": false,
+  "mode": "spaceship",
+  "patternFilter": "spaceships",
+  "symmetryDedup": true,
+  "pruned": true,
+  "hasBasins": false,
+  "bitOrder": "row-major: bit (row * width + col) is cell (row, col)",
+  "uniqueConcreteCycles": 48,
+  "uniqueSymmetryCycles": 48,
+  "prunedComposite": 44,
+  "prunedFromSmaller": 0,
+  "patternCount": 4,
+  "elementaryCycles": 4,
+  "elementaryCount": 4,
+  "flotillaCount": 44,
+  "runtimeMs": 102612.76,
+  "velocitiesSwept": [
+    {
+      "period": 2,
+      "dx": 1,
+      "dy": 0,
+      "speed": "c/2 orth",
+      "found": 0,
+      "elementary": 0,
+      "flotillas": 0,
+      "nodes": 0,
+      "runtimeMs": 0.55
+    },
+    {
+      "period": 2,
+      "dx": 1,
+      "dy": 1,
+      "speed": "c/2 diag [superluminal check]",
+      "found": 0,
+      "elementary": 0,
+      "flotillas": 0,
+      "nodes": 0,
+      "runtimeMs": 0.21
+    },
+    {
+      "period": 3,
+      "dx": 1,
+      "dy": 0,
+      "speed": "c/3 orth",
+      "found": 0,
+      "elementary": 0,
+      "flotillas": 0,
+      "nodes": 35449,
+      "runtimeMs": 3.92
+    },
+    {
+      "period": 3,
+      "dx": 1,
+      "dy": 1,
+      "speed": "c/3 diag [superluminal check]",
+      "found": 0,
+      "elementary": 0,
+      "flotillas": 0,
+      "nodes": 0,
+      "runtimeMs": 1.04
+    },
+    {
+      "period": 4,
+      "dx": 1,
+      "dy": 0,
+      "speed": "c/4 orth",
+      "found": 0,
+      "elementary": 0,
+      "flotillas": 0,
+      "nodes": 1241595,
+      "runtimeMs": 57.67
+    },
+    {
+      "period": 4,
+      "dx": 2,
+      "dy": 0,
+      "speed": "c/2 orth",
+      "found": 3,
+      "elementary": 3,
+      "flotillas": 0,
+      "nodes": 28729,
+      "runtimeMs": 4.46
+    },
+    {
+      "period": 4,
+      "dx": 1,
+      "dy": 1,
+      "speed": "c/4 diag",
+      "found": 45,
+      "elementary": 1,
+      "flotillas": 44,
+      "nodes": 747273,
+      "runtimeMs": 46.26
+    },
+    {
+      "period": 5,
+      "dx": 1,
+      "dy": 0,
+      "speed": "c/5 orth",
+      "found": 0,
+      "elementary": 0,
+      "flotillas": 0,
+      "nodes": 36325981,
+      "runtimeMs": 1587.14
+    },
+    {
+      "period": 5,
+      "dx": 2,
+      "dy": 0,
+      "speed": "2c/5 orth",
+      "found": 0,
+      "elementary": 0,
+      "flotillas": 0,
+      "nodes": 896422,
+      "runtimeMs": 48.32
+    },
+    {
+      "period": 5,
+      "dx": 1,
+      "dy": 1,
+      "speed": "c/5 diag",
+      "found": 0,
+      "elementary": 0,
+      "flotillas": 0,
+      "nodes": 9169181,
+      "runtimeMs": 522.62
+    },
+    {
+      "period": 6,
+      "dx": 2,
+      "dy": 0,
+      "speed": "2c/6 (=c/3) orth",
+      "found": 0,
+      "elementary": 0,
+      "flotillas": 0,
+      "nodes": 7826979,
+      "runtimeMs": 366.97
+    },
+    {
+      "period": 6,
+      "dx": 3,
+      "dy": 0,
+      "speed": "3c/6 (=c/2) orth",
+      "found": 0,
+      "elementary": 0,
+      "flotillas": 0,
+      "nodes": 32038,
+      "runtimeMs": 6.28
+    },
+    {
+      "period": 6,
+      "dx": 2,
+      "dy": 1,
+      "speed": "(2,1)c/6 knightship",
+      "found": 0,
+      "elementary": 0,
+      "flotillas": 0,
+      "nodes": 2911409,
+      "runtimeMs": 172.61
+    },
+    {
+      "period": 7,
+      "dx": 2,
+      "dy": 0,
+      "speed": "2c/7 orth",
+      "found": 0,
+      "elementary": 0,
+      "flotillas": 0,
+      "nodes": 657493020,
+      "runtimeMs": 31673.37
+    },
+    {
+      "period": 7,
+      "dx": 3,
+      "dy": 0,
+      "speed": "3c/7 orth",
+      "found": 0,
+      "elementary": 0,
+      "flotillas": 0,
+      "nodes": 6939078,
+      "runtimeMs": 444.51
+    },
+    {
+      "period": 7,
+      "dx": 2,
+      "dy": 1,
+      "speed": "(2,1)c/7 oblique",
+      "found": 0,
+      "elementary": 0,
+      "flotillas": 0,
+      "nodes": 317511314,
+      "runtimeMs": 18193.75
+    },
+    {
+      "period": 8,
+      "dx": 3,
+      "dy": 0,
+      "speed": "3c/8 orth",
+      "found": 0,
+      "elementary": 0,
+      "flotillas": 0,
+      "nodes": 140444301,
+      "runtimeMs": 7939.93
+    },
+    {
+      "period": 8,
+      "dx": 4,
+      "dy": 0,
+      "speed": "4c/8 (=c/2) orth",
+      "found": 0,
+      "elementary": 0,
+      "flotillas": 0,
+      "nodes": 14896460,
+      "runtimeMs": 1224.26
+    },
+    {
+      "period": 8,
+      "dx": 2,
+      "dy": 2,
+      "speed": "2c/8 (=c/4) diag",
+      "found": 0,
+      "elementary": 0,
+      "flotillas": 0,
+      "nodes": 653434601,
+      "runtimeMs": 37813.4
+    },
+    {
+      "period": 8,
+      "dx": 3,
+      "dy": 1,
+      "speed": "(3,1)c/8 oblique",
+      "found": 0,
+      "elementary": 0,
+      "flotillas": 0,
+      "nodes": 45876941,
+      "runtimeMs": 2505.49
+    }
+  ],
+  "cycles": [
+    {
+      "id": 1,
+      "period": 4,
+      "dx": 1,
+      "dy": 1,
+      "speed": "c/4 diag",
+      "bboxWidth": 3,
+      "bboxHeight": 3,
+      "envelopeWidth": 4,
+      "envelopeHeight": 3,
+      "alive": 5,
+      "cycleMinAlive": 5,
+      "cycleMaxAlive": 5,
+      "maskHex": "0x20605",
+      "cycleMaskHex": "0x20605",
+      "placements": 60,
+      "phaseHex": [
+        "0x20605",
+        "0x60504",
+        "0x60c02",
+        "0xe0804"
+      ],
+      "grids": [
+        [
+          "#.#.....",
+          ".##.....",
+          ".#......",
+          "........",
+          "........",
+          "........",
+          "........",
+          "........"
+        ],
+        [
+          "..#.....",
+          "#.#.....",
+          ".##.....",
+          "........",
+          "........",
+          "........",
+          "........",
+          "........"
+        ],
+        [
+          ".#......",
+          "..##....",
+          ".##.....",
+          "........",
+          "........",
+          "........",
+          "........",
+          "........"
+        ],
+        [
+          "..#.....",
+          "...#....",
+          ".###....",
+          "........",
+          "........",
+          "........",
+          "........",
+          "........"
+        ]
+      ],
+      "elementary": true,
+      "components": 1,
+      "componentPops": [
+        5
+      ],
+      "verifiedBboxW": 3,
+      "verifiedBboxH": 3,
+      "name": "Glider",
+      "componentPeriods": [
+        4
+      ],
+      "minBoard": [
+        3,
+        3
+      ]
+    },
+    {
+      "id": 2,
+      "period": 4,
+      "dx": 2,
+      "dy": 0,
+      "speed": "c/2 orth",
+      "bboxWidth": 5,
+      "bboxHeight": 4,
+      "envelopeWidth": 6,
+      "envelopeHeight": 5,
+      "alive": 9,
+      "cycleMinAlive": 9,
+      "cycleMaxAlive": 12,
+      "maskHex": "0x1e111009",
+      "cycleMaskHex": "0x1e111009",
+      "placements": 24,
+      "phaseHex": [
+        "0x1e111009",
+        "0xc1e361800",
+        "0x910111e00",
+        "0x18361e0c"
+      ],
+      "grids": [
+        [
+          "#..#....",
+          "....#...",
+          "#...#...",
+          ".####...",
+          "........",
+          "........",
+          "........",
+          "........"
+        ],
+        [
+          "........",
+          "...##...",
+          ".##.##..",
+          ".####...",
+          "..##....",
+          "........",
+          "........",
+          "........"
+        ],
+        [
+          "........",
+          ".####...",
+          "#...#...",
+          "....#...",
+          "#..#....",
+          "........",
+          "........",
+          "........"
+        ],
+        [
+          "..##....",
+          ".####...",
+          ".##.##..",
+          "...##...",
+          "........",
+          "........",
+          "........",
+          "........"
+        ]
+      ],
+      "elementary": true,
+      "components": 1,
+      "componentPops": [
+        9
+      ],
+      "verifiedBboxW": 5,
+      "verifiedBboxH": 4,
+      "name": "LWSS (Lightweight spaceship)",
+      "componentPeriods": [
+        4
+      ],
+      "minBoard": [
+        5,
+        4
+      ]
+    },
+    {
+      "id": 3,
+      "period": 4,
+      "dx": 2,
+      "dy": 0,
+      "speed": "c/2 orth",
+      "bboxWidth": 6,
+      "bboxHeight": 5,
+      "envelopeWidth": 7,
+      "envelopeHeight": 7,
+      "alive": 11,
+      "cycleMinAlive": 11,
+      "cycleMaxAlive": 15,
+      "maskHex": "0x41120213e0000",
+      "cycleMaskHex": "0x41120213e0000",
+      "placements": 8,
+      "phaseHex": [
+        "0x41120213e0000",
+        "0x306e3e1c00",
+        "0x3e21201104",
+        "0x1c3e6e300000"
+      ],
+      "grids": [
+        [
+          "........",
+          "........",
+          ".#####..",
+          "#....#..",
+          ".....#..",
+          "#...#...",
+          "..#.....",
+          "........"
+        ],
+        [
+          "........",
+          "..###...",
+          ".#####..",
+          ".###.##.",
+          "....##..",
+          "........",
+          "........",
+          "........"
+        ],
+        [
+          "..#.....",
+          "#...#...",
+          ".....#..",
+          "#....#..",
+          ".#####..",
+          "........",
+          "........",
+          "........"
+        ],
+        [
+          "........",
+          "........",
+          "....##..",
+          ".###.##.",
+          ".#####..",
+          "..###...",
+          "........",
+          "........"
+        ]
+      ],
+      "elementary": true,
+      "components": 1,
+      "componentPops": [
+        11
+      ],
+      "verifiedBboxW": 6,
+      "verifiedBboxH": 5,
+      "name": "MWSS (Middleweight spaceship)",
+      "componentPeriods": [
+        4
+      ],
+      "minBoard": [
+        6,
+        5
+      ]
+    },
+    {
+      "id": 4,
+      "period": 4,
+      "dx": 2,
+      "dy": 0,
+      "speed": "c/2 orth",
+      "bboxWidth": 7,
+      "bboxHeight": 5,
+      "envelopeWidth": 8,
+      "envelopeHeight": 7,
+      "alive": 13,
+      "cycleMinAlive": 13,
+      "cycleMaxAlive": 18,
+      "maskHex": "0xc2140417e0000",
+      "cycleMaskHex": "0xc2140417e0000",
+      "placements": 4,
+      "phaseHex": [
+        "0xc2140417e0000",
+        "0x60de7e3c00",
+        "0x7e4140210c",
+        "0x3c7ede600000"
+      ],
+      "grids": [
+        [
+          "........",
+          "........",
+          ".######.",
+          "#.....#.",
+          "......#.",
+          "#....#..",
+          "..##....",
+          "........"
+        ],
+        [
+          "........",
+          "..####..",
+          ".######.",
+          ".####.##",
+          ".....##.",
+          "........",
+          "........",
+          "........"
+        ],
+        [
+          "..##....",
+          "#....#..",
+          "......#.",
+          "#.....#.",
+          ".######.",
+          "........",
+          "........",
+          "........"
+        ],
+        [
+          "........",
+          "........",
+          ".....##.",
+          ".####.##",
+          ".######.",
+          "..####..",
+          "........",
+          "........"
+        ]
+      ],
+      "elementary": true,
+      "components": 1,
+      "componentPops": [
+        13
+      ],
+      "verifiedBboxW": 7,
+      "verifiedBboxH": 5,
+      "name": "HWSS (Heavyweight spaceship)",
+      "componentPeriods": [
+        4
+      ],
+      "minBoard": [
+        7,
+        5
+      ]
+    }
+  ]
+}
