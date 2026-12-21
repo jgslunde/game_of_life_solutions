@@ -66,3 +66,7 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# Raw per-job search outputs (merged results live in data/)
+runs/
+__pycache__/

@@ -200,8 +200,6 @@ def classify_known_ship(info: dict) -> str:
             return "MWSS"
         if a == 13 and (bw, bh) == (7, 5):
             return "HWSS"
-        if a == 34 and sorted((bw, bh)) == [10, 11]:
-            return "Turtle (c/2)"
     if p == 10 and (dx, dy) == (1, 0) and a == 28:
         return "Copperhead (c/10)"
     if p == 7 and (dx, dy) == (2, 0) and a == 34:

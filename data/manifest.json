@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T12:35:29Z",
+  "generatedAt": "2026-12-21T15:38:41Z",
   "boundary": "infinite",
   "pruned": true,
   "stopThresholdSeconds": 60.0,
@@ -1149,9 +1149,9 @@
     {
       "id": "frontier-ships",
       "label": "> 8\u00d78 ships",
-      "width": 13,
-      "height": 16,
-      "cells": 208,
+      "width": 60,
+      "height": 29,
+      "cells": 1740,
       "file": "data/spaceships_frontier.json",
       "boundary": "infinite",
       "torus": false,
@@ -1160,12 +1160,12 @@
       "symmetryDedup": true,
       "pruned": true,
       "hasBasins": false,
-      "uniqueConcreteCycles": 6,
-      "uniqueSymmetryCycles": 6,
-      "elementaryCycles": 6,
-      "maxPeriod": 4,
-      "runtimeMs": 56286.11,
-      "fileBytes": 14688
+      "uniqueConcreteCycles": 1743,
+      "uniqueSymmetryCycles": 1743,
+      "elementaryCycles": 1743,
+      "maxPeriod": 10,
+      "runtimeMs": 33258780.98,
+      "fileBytes": 15973659
     },
     {
       "id": "frontier-oscs",

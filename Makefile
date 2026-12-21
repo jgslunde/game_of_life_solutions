@@ -16,7 +16,7 @@ $(SEARCH): life_search.cpp decompose.hpp
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
 $(SHIPS): ship_search.cpp decompose.hpp
-	$(CXX) $(CXXFLAGS) -o $@ $<
+	$(CXX) $(CXXFLAGS) -fopenmp -o $@ $<
 
 $(SOUP): soup_mine.cpp decompose.hpp
 	$(CXX) $(CXXFLAGS) -o $@ $<
