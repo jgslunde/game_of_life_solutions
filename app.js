@@ -69,6 +69,10 @@
     seedToggle: document.getElementById('seed-toggle'),
     emptyState: document.getElementById('empty-state'),
     emptyReason: document.getElementById('empty-reason'),
+    shipTableWrap: document.getElementById('ship-table-wrap'),
+    shipTableSize: document.getElementById('ship-table-size'),
+    shipTable: document.getElementById('ship-table'),
+    shipTableNote: document.getElementById('ship-table-note'),
     statusStrip: document.getElementById('status-strip'),
     showingCount: document.getElementById('showing-count'),
     tickReadout: document.getElementById('tick-readout'),
@@ -795,6 +799,7 @@
     dom.controlsBar.hidden = false;
     dom.statusStrip.hidden = false;
 
+    renderShipTable();
     closeInspector();
     applyFiltersAndRender();
     restartGridClock();
@@ -805,6 +810,7 @@
     dom.emptyReason.textContent = message;
     dom.emptyState.hidden = false;
     dom.controlsBar.hidden = true;
+    dom.shipTableWrap.hidden = true;
     dom.statusStrip.hidden = true;
     dom.grid.innerHTML = '';
     dom.pagination.hidden = true;
@@ -842,6 +848,78 @@
       };
       reader.readAsText(file);
     });
+  }
+
+  // --------------------------------------------------------------------------
+  // Ship Table: number of ships per size (columns), direction, speed and period (rows)
+  // --------------------------------------------------------------------------
+  // Largest size in each column
+  const SIZE_LIMITS = {
+    cells: [20, 40, 60, 80, 100, 150, 200, 250, Infinity],
+    box: [10, 15, 20, 25, 30, 40, 50, 60, Infinity],
+  };
+
+  // Width and height of the smallest box that contains the pattern in all generations
+  function boxOf(cycle) {
+    return cycle.minBoard ?? [state.data.width, state.data.height];
+  }
+
+  function renderShipTable() {
+    dom.shipTableWrap.hidden = state.data.mode !== 'spaceship';
+    if (dom.shipTableWrap.hidden) return;
+
+    const sizeKind = dom.shipTableSize.value;
+    const limits = SIZE_LIMITS[sizeKind];
+    const rows = new Map(); // one entry per direction, speed and period
+    const totals = limits.map(() => 0);
+    for (const c of state.data.cycles) {
+      const dx = Math.abs(c.dx);
+      const dy = Math.abs(c.dy);
+      const direction = dx === 0 || dy === 0 ? 'Orthogonal' : dx === dy ? 'Diagonal' : 'Oblique';
+      const speed = (c.speed || `(${dx},${dy})c/${c.period}`).split(' ')[0]; // "c/3 orth" -> "c/3"
+      const key = `${direction} ${speed} ${c.period}`;
+      if (!rows.has(key)) {
+        const cellsPerGeneration = Math.max(dx, dy) / c.period;
+        rows.set(key, { direction, speed, period: c.period, cellsPerGeneration, counts: limits.map(() => 0) });
+      }
+      const size = sizeKind === 'cells' ? c.cycleMinAlive ?? c.alive : Math.max(...boxOf(c));
+      const column = limits.findIndex((limit) => size <= limit);
+      rows.get(key).counts[column] += 1;
+      totals[column] += 1;
+    }
+
+    // Orthogonal first, then from fast to slow
+    const order = ['Orthogonal', 'Diagonal', 'Oblique'];
+    const sorted = Array.from(rows.values()).sort(
+      (a, b) =>
+        order.indexOf(a.direction) - order.indexOf(b.direction) ||
+        b.cellsPerGeneration - a.cellsPerGeneration ||
+        a.period - b.period
+    );
+
+    dom.shipTable.innerHTML = '';
+    const addRow = (texts, cellTag, className) => {
+      const tr = document.createElement('tr');
+      tr.className = className;
+      for (const text of texts) {
+        const td = document.createElement(cellTag);
+        td.textContent = typeof text === 'number' ? formatNumber(text) : text;
+        if (typeof text === 'number') td.className = text === 0 ? 'count zero' : 'count';
+        tr.appendChild(td);
+      }
+      dom.shipTable.appendChild(tr);
+    };
+    // Columns without any ship are left out
+    const columns = limits.map((_, i) => i).filter((i) => totals[i] > 0);
+    const sum = (counts) => counts.reduce((a, b) => a + b, 0);
+    const label = (i) =>
+      i === 0 ? `≤ ${limits[0]}` : limits[i] === Infinity ? `> ${limits[i - 1]}` : `${limits[i - 1] + 1}–${limits[i]}`;
+    addRow(['Direction', 'Speed', 'Period', ...columns.map(label), 'Total'], 'th', 'table-head');
+    sorted.forEach((r) => {
+      addRow([r.direction, r.speed, `p=${r.period}`, ...columns.map((i) => r.counts[i]), sum(r.counts)], 'td', '');
+    });
+    addRow(['All ships', '', '', ...columns.map((i) => totals[i]), sum(totals)], 'td', 'table-total');
+    dom.shipTableNote.textContent = state.data.note || '';
   }
 
   // --------------------------------------------------------------------------
@@ -900,11 +978,19 @@
           return a.id - b.id;
         case 'mask':
           return compareMasks(a.mask, b.mask);
+        case 'box':
+        case 'box-desc': {
+          const areaDiff = boxOf(a)[0] * boxOf(a)[1] - boxOf(b)[0] * boxOf(b)[1];
+          if (areaDiff !== 0) return state.sortBy === 'box' ? areaDiff : -areaDiff;
+          const aliveDiff = (a.cycleMinAlive ?? a.alive) - (b.cycleMinAlive ?? b.alive);
+          return aliveDiff || compareMasks(a.mask, b.mask);
+        }
         case 'alive':
+        case 'alive-desc':
         default: {
           const aAlive = state.showMinSeed && a.minSeed ? a.minSeed.alive : a.cycleMinAlive ?? a.alive;
           const bAlive = state.showMinSeed && b.minSeed ? b.minSeed.alive : b.cycleMinAlive ?? b.alive;
-          if (aAlive !== bAlive) return aAlive - bAlive;
+          if (aAlive !== bAlive) return state.sortBy === 'alive-desc' ? bAlive - aAlive : aAlive - bAlive;
           if (a.period !== b.period) return a.period - b.period;
           return compareMasks(a.mask, b.mask);
         }
@@ -1595,6 +1681,8 @@
     applyFiltersAndRender();
   });
 
+  dom.shipTableSize.addEventListener('change', renderShipTable);
+
   dom.searchInput.addEventListener('input', () => {
     state.search = dom.searchInput.value;
     state.page = 0;
@@ -1692,7 +1780,7 @@
   dom.copyRle.addEventListener('click', () => copyCurrentPattern('rle'));
 
   window.addEventListener('keydown', (e) => {
-    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) {
+    if (e.target && ['INPUT', 'SELECT', 'SUMMARY'].includes(e.target.tagName)) {
       if (e.key === 'Escape') e.target.blur();
       return;
     }

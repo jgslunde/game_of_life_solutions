@@ -21,7 +21,8 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 
-from hunt_beyond_8x8 import inf_step, normalize_pts, pack_to_json_cycles, speed_label, verify_and_canonicalize
+from hunt_beyond_8x8 import (inf_step, normalize_pts, pack_to_json_cycles, read_atlas_ships, speed_label,
+                             verify_and_canonicalize)
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(ROOT, "data")
@@ -133,13 +134,7 @@ def merge(raw_files: list[str]) -> None:
 
     frontier_path = os.path.join(DATA_DIR, "spaceships_frontier.json")
     frontier = json.load(open(frontier_path, encoding="utf-8"))
-    ships = {}
-    for c in frontier["cycles"]:
-        info = verify_and_canonicalize(c["grids"][0], c["period"], c["dx"], c["dy"])
-        # Earlier runs labelled a 34-cell c/2 ship "Turtle"; the Turtle is a c/3 ship
-        info["name"] = c["name"] if not c["name"].startswith("Turtle") else None
-        info["source"] = c["source"]
-        ships[info["canonKey"]] = info
+    ships = read_atlas_ships(frontier)
     n_before = len(ships)
     runtime_ms = frontier.get("runtimeMs", 0.0)
 
@@ -185,18 +180,19 @@ def merge(raw_files: list[str]) -> None:
 
     max_w = max(x["bboxWidth"] for x in ship_list)
     max_h = max(x["bboxHeight"] for x in ship_list)
+    cycles = pack_to_json_cycles(ship_list, max_w, max_h, is_ship=True)
+    for cycle in cycles:
+        del cycle["grids"]  # The viewer reads phaseHex; the text pictures would make the file many times larger
     payload = {
         "width": max_w, "height": max_h, "boundary": "infinite", "torus": False, "mode": "spaceship",
         "patternFilter": "spaceships", "symmetryDedup": True, "pruned": True, "hasBasins": False,
         "bitOrder": "row-major: bit (row * width + col) is cell (row, col)",
         "patternCount": len(ship_list), "elementaryCycles": len(ship_list),
         "uniqueConcreteCycles": len(ship_list), "uniqueSymmetryCycles": len(ship_list),
-        "runtimeMs": round(runtime_ms, 2),
-        "cycles": pack_to_json_cycles(ship_list, max_w, max_h, is_ship=True),
+        "runtimeMs": round(runtime_ms, 2), "note": frontier.get("note", ""), "cycles": [],
     }
-    with open(frontier_path, "w", encoding="utf-8") as f:
-        json.dump(payload, f, indent=2)
-        f.write("\n")
+    with open(frontier_path, "w", encoding="utf-8") as f:  # One ship per line
+        f.write(json.dumps(payload)[:-3] + "[\n" + ",\n".join(json.dumps(c) for c in cycles) + "\n]}\n")
 
     manifest_path = os.path.join(DATA_DIR, "manifest.json")
     manifest = json.load(open(manifest_path, encoding="utf-8"))

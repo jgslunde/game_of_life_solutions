@@ -4,10 +4,11 @@ TARGET   := life_cycles
 SEARCH   := life_search
 SHIPS    := ship_search
 SOUP     := soup_mine
+ROWS     := row_search
 
 .PHONY: all clean test
 
-all: $(TARGET) $(SEARCH) $(SHIPS) $(SOUP)
+all: $(TARGET) $(SEARCH) $(SHIPS) $(SOUP) $(ROWS)
 
 $(TARGET): life_cycles.cpp decompose.hpp
 	$(CXX) $(CXXFLAGS) -o $@ $<
@@ -21,7 +22,10 @@ $(SHIPS): ship_search.cpp decompose.hpp
 $(SOUP): soup_mine.cpp decompose.hpp
 	$(CXX) $(CXXFLAGS) -o $@ $<
 
-test: $(TARGET) $(SEARCH) $(SHIPS) $(SOUP)
+$(ROWS): row_search.cpp decompose.hpp
+	$(CXX) $(CXXFLAGS) -fopenmp -o $@ $<
+
+test: $(TARGET) $(SEARCH) $(SHIPS) $(SOUP) $(ROWS)
 	./$(TARGET) 2x2 --infinite --summary --verify
 	./$(TARGET) 4x2 --infinite --summary --verify
 	./$(TARGET) 3x3 --infinite --summary --verify
@@ -50,6 +54,15 @@ test: $(TARGET) $(SEARCH) $(SHIPS) $(SOUP)
 	./$(SHIPS) -p 4 --dx 2 -w 7 --sym=glide --max-len 12 --beam 50000 --summary
 	./$(SHIPS) -p 3 --dx 1 -w 12 --sym=even --max-len 18 --beam 50000 --summary
 	./$(SOUP) -n 5000 --sym=all --summary
+	./$(ROWS) --self-test
+	# Known results: one 34-cell c/3 ship, one 44-cell 2c/5 ship, and only the glider in a 4-wide diagonal strip
+	./$(ROWS) -p 3 -k 1 -w 15 --sym odd | grep ': 1 ships, COMPLETE'
+	./$(ROWS) -p 5 -k 2 -w 15 --sym odd | grep ': 1 ships, COMPLETE'
+	./$(ROWS) -p 4 -k 1 -w 4 --shear 1 --max-cells 20 | grep ': 1 ships, COMPLETE'
+	# The glider in the two other strips for diagonal ships, and the two shortest c/2 ships in a sideways strip
+	./$(ROWS) -p 4 -k 1 -w 5 --shear -1 --max-cells 20 | grep ': 1 ships, COMPLETE'
+	./$(ROWS) -p 4 -k 1 -w 5 --drift 1 --max-cells 20 | grep ': 1 ships, COMPLETE'
+	./$(ROWS) -p 4 -k 2 -w 7 --sideways --max-cells 17 | grep ': 2 ships, COMPLETE'
 	./$(TARGET) 3x3 --spaceships --summary
 	./$(TARGET) 5x4 --spaceships --summary
 	./$(TARGET) 5x4 --spaceships --up-to
@@ -59,4 +72,4 @@ test: $(TARGET) $(SEARCH) $(SHIPS) $(SOUP)
 	./$(TARGET) 4x3 --infinite --no-prune --summary --verify
 
 clean:
-	rm -f $(TARGET) $(SEARCH) $(SHIPS) $(SOUP)
+	rm -f $(TARGET) $(SEARCH) $(SHIPS) $(SOUP) $(ROWS)

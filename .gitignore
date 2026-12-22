@@ -40,6 +40,7 @@
 /life_cycles
 /life_search
 /ship_search
+/row_search
 /soup_mine
 
 # Build directories

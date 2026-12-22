@@ -368,6 +368,66 @@ input[type="range"] {
   color: var(--ink-muted);
 }
 
+/* Table with the number of ships per size, speed and direction */
+.ship-table-wrap {
+  margin-bottom: 18px;
+}
+
+.ship-table-wrap summary {
+  width: fit-content;
+  margin-bottom: 10px;
+  font-family: var(--font-serif);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.ship-table-scroll {
+  margin: 10px 0 8px;
+  overflow-x: auto;
+}
+
+.ship-table {
+  border-collapse: collapse;
+  background: var(--paper-elevated);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ship-table th,
+.ship-table td {
+  padding: 4px 11px;
+  border: 1px solid var(--rule);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.ship-table th {
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+.ship-table .count,
+.ship-table th:nth-child(n + 4) {
+  text-align: right;
+}
+
+.ship-table .zero {
+  color: var(--rule-strong);
+}
+
+.ship-table td:last-child,
+.ship-table .table-total td {
+  font-weight: 600;
+}
+
+.ship-table-note {
+  max-width: 760px;
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+
 /* Empty / File Prompt */
 .empty-state {
   display: flex;
@@ -475,8 +535,12 @@ input[type="range"] {
   margin-bottom: 10px;
 }
 
+/* Pictures of large patterns are scaled down to the size of the card */
 .card-canvas-wrap canvas {
   display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
 }
 
 .card-foot {
@@ -487,6 +551,12 @@ input[type="range"] {
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.card-foot span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .card-seed-tag {

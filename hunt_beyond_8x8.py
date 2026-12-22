@@ -9,9 +9,9 @@ Uses all three new engines:
 
 Independently verifies every discovered pattern on the unbounded infinite plane,
 prunes composites, duplicates, and patterns already in the <= 7x7 / <= 8x8 atlas,
-and exports two new viewer-ready collections:
-  - data/spaceships_frontier.json  (elementary spaceships beyond 8x8)
-  - data/oscillators_frontier.json (elementary high-period / beyond-7x7 oscillators)
+and exports two viewer-ready collections:
+  - data/spaceships_frontier.json  (elementary spaceships beyond 8x8; new ships are added to the list)
+  - data/oscillators_frontier.json (elementary high-period / beyond-7x7 oscillators; written anew)
 """
 
 import json
@@ -274,6 +274,18 @@ def pack_to_json_cycles(items: list[dict], max_w: int, max_h: int, is_ship: bool
     return out
 
 
+def read_atlas_ships(atlas: dict) -> dict[str, dict]:
+    """Return the ships of data/spaceships_frontier.json by canonical key, with their names and sources."""
+    ships = {}
+    for c in atlas["cycles"]:
+        # Bit (row*width + col) of the first number in phaseHex is cell (row, col)
+        bits = bin(int(c["phaseHex"][0], 16))[2:].zfill(atlas["width"] * atlas["height"])[::-1].translate(str.maketrans("01", ".#"))
+        grid = [bits[i:i + atlas["width"]] for i in range(0, len(bits), atlas["width"])]
+        ship = verify_and_canonicalize(grid, c["period"], c["dx"], c["dy"])
+        ships[ship["canonKey"]] = ship | {"name": c["name"], "source": c["source"]}
+    return ships
+
+
 def run_job(cmd, timeout_s=15):
     with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as tf:
         tmp = tf.name
@@ -344,8 +356,12 @@ def main():
         ("c/4 diag 15x15", [LIFE_SEARCH, "15x15", "-p", "4", "--offset", "1,1", "--sym=diag", "--no-prune", "--elementary", "--summary"], 12),
     ]
 
-    found_ships: dict[str, dict] = {}
-    ship_total_ms = 0.0
+    # Start from the ships that are already in the atlas, so that new ones are added to them
+    ship_out_path = os.path.join(DATA_DIR, "spaceships_frontier.json")
+    atlas = json.load(open(ship_out_path, encoding="utf-8")) if os.path.exists(ship_out_path) else {"cycles": []}
+    found_ships = read_atlas_ships(atlas)
+    old_keys = set(found_ships)
+    ship_total_ms = atlas.get("runtimeMs", 0.0)
     for lbl, cmd, tlim in ship_jobs:
         data, err = run_job(cmd, timeout_s=tlim)
         if err:
@@ -496,6 +512,17 @@ def main():
     # =========================================================================
     # EXPORT BOTH FRONTIER DATASETS & UPDATE manifest.json
     # =========================================================================
+    # A new ship gets the ending .2, .3, ... if its name is already taken
+    names = {found_ships[key]["name"] for key in old_keys}
+    new_ships = [s for key, s in found_ships.items() if key not in old_keys]
+    for s in new_ships:
+        base, _, label = s["name"].partition(" (")
+        k = 1
+        while s["name"] in names:
+            k += 1
+            s["name"] = f"{base}.{k} ({label}" if label else f"{base}.{k}"
+        names.add(s["name"])
+
     ship_list = sorted(
         found_ships.values(),
         key=lambda x: (x["period"], x["dx"], x["alive"], x["bboxWidth"] * x["bboxHeight"]),
@@ -506,9 +533,11 @@ def main():
     )
 
     # 1. Export data/spaceships_frontier.json
-    ship_out_path = os.path.join(DATA_DIR, "spaceships_frontier.json")
     s_max_w = max((x["bboxWidth"] for x in ship_list), default=1)
     s_max_h = max((x["bboxHeight"] for x in ship_list), default=1)
+    ship_cycles = pack_to_json_cycles(ship_list, s_max_w, s_max_h, is_ship=True)
+    for cycle in ship_cycles:
+        del cycle["grids"]  # The viewer reads phaseHex; the text pictures would make the file many times larger
     ship_payload = {
         "width": s_max_w,
         "height": s_max_h,
@@ -525,11 +554,11 @@ def main():
         "uniqueConcreteCycles": len(ship_list),
         "uniqueSymmetryCycles": len(ship_list),
         "runtimeMs": round(ship_total_ms, 2),
-        "cycles": pack_to_json_cycles(ship_list, s_max_w, s_max_h, is_ship=True),
+        "note": atlas.get("note", ""),
+        "cycles": [],
     }
-    with open(ship_out_path, "w", encoding="utf-8") as f:
-        json.dump(ship_payload, f, indent=2)
-        f.write("\n")
+    with open(ship_out_path, "w", encoding="utf-8") as f:  # One ship per line
+        f.write(json.dumps(ship_payload)[:-3] + "[\n" + ",\n".join(json.dumps(c) for c in ship_cycles) + "\n]}\n")
 
     # 2. Export data/oscillators_frontier.json
     osc_out_path = os.path.join(DATA_DIR, "oscillators_frontier.json")
@@ -612,8 +641,8 @@ def main():
         f.write("\n")
 
     print(f"\n=== SUMMARY ({time.monotonic() - t_all:.1f}s total) ===")
-    print(f"Spaceships beyond 8x8 discovered : {len(ship_list)}")
-    for s in ship_list[:20]:
+    print(f"Spaceships beyond 8x8 : {len(old_keys)} -> {len(ship_list)}")
+    for s in new_ships[:20]:
         print(f"  - {s['name']:26s} p={s['period']:2d} ({s['dx']:+d},{s['dy']:+d}) {s['bboxWidth']:2d}x{s['bboxHeight']:<2d} alive={s['alive']:2d}..{s['cycleMaxAlive']:<2d} [{s['source']}]")
     print(f"\nOscillators beyond 7x7 discovered: {len(osc_list)}")
     for o in osc_list[:20]:

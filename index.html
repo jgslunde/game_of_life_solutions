@@ -50,6 +50,9 @@
       <span class="field-label">Sort</span>
       <select id="sort-select">
         <option value="alive">Fewest alive</option>
+        <option value="alive-desc">Most alive</option>
+        <option value="box">Smallest box</option>
+        <option value="box-desc">Largest box</option>
         <option value="period">Period (desc)</option>
         <option value="basin">Largest basin</option>
         <option value="mask">Bitmask</option>
@@ -93,6 +96,19 @@
 ./life_cycles 4x3 --output-static data/static_4x3.json --output-cycles data/oscillators_4x3.json</pre>
       </div>
     </section>
+
+    <details id="ship-table-wrap" class="ship-table-wrap" open hidden>
+      <summary>Number of ships per size, speed and direction</summary>
+      <label class="field-inline">
+        <span class="field-label">Size</span>
+        <select id="ship-table-size">
+          <option value="cells">Live cells (fewest in any generation)</option>
+          <option value="box">Longest side of the box</option>
+        </select>
+      </label>
+      <div class="ship-table-scroll"><table id="ship-table" class="ship-table"></table></div>
+      <p id="ship-table-note" class="ship-table-note"></p>
+    </details>
 
     <div id="status-strip" class="status-strip" hidden>
       <span id="showing-count" class="mono"></span>
