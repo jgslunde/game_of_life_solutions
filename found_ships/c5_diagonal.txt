@@ -1,0 +1,5 @@
+5 1 1 11bo$8bobobo$o5b2o4bo$ob5o10bobo$bo2bo2b2ob2o6b2o$5b2o2b2o10b2o$14bo4bo$10bo3bo5bo3bo$24bo$8bobo2bob2o2b2o3bo$9b5ob2ob3o2bo$12b4o3bob2o!
+5 1 1 17b4o$15b2o4b2o$15bo5b2o$15bobob2o$15bo$15bo3bo$14bo4bo$11bo3b3o$11bo4b2o$10b2o$9bo$7b3o3$6bo$b5obo$bo5b2o$o2bo3b2o$o$o2bob2o$o2bo$b2o$b2o!
+5 1 1 4b2o$6bo$5bo$3b3o$o$o5bo2bo2bo$bo5b5o$3bo2bobo3bo$3b2obo2b2obo$6b2o2b3o2bo$12b5o$17bo$14b2ob2o$14bo2b2o$10bo6bo2b2o$11b2o4b2obo$13bo5bo$13bo3b2o$12b2o3bo$14b3o!
+5 1 1 5b2o$3bo$4bo3bo$bo3bobob2o$2bo$o2bo4bo2bo$o$3bo6bobo$2bo2bo12bo$3bo7bob2obo2bo$3bo3bo4bo3b2o$5bo3bo3bo5bo$7bo2bo3bob2obob3o$9bobo4bo2bo$9bo2bo2bo2bo3bo4bo$14b2o8bo2bo$9b2ob2o4b2o4bob2o$10bobo10b2o$8bo5bobobo2bo2b2o$9bob3o2bo3bo$19bo4bo2bo$12bo5bo5b2o3b3o$12bobo10bo3b2o$12bo4bo6bob2o2bo$15b4ob2obo6bo3bo$18bo2b2o6b2o2b2o2bo$16bo6bo6b2o5bo$14b3o3bo2bo5bo3bo3bo$28bo4bo2bo$21b2o2bobo7bo$21b6o$21bo4bo2$25bob2o$24b2o$29bo$28bo$25b3o!
+5 1 1 8bo$7bobo$11bo$6bo4bo3b2o$6bob2o5b2o$9b3o$3b2o6bo5bo$bo10bobob2o$o3bo5bo3b4o$bo2b2o$5bo2bo2b2o2bo3bo$2b2ob2o3bo3b3ob2o2bo$7bo2bo11bo$18bo3bo$7b2o2bo6bo2bo$3b2o3bob2o8bo$3b2o2b2o2bo$6b3o$11bob2o$10b2o$15bo$14bo$11b3o!

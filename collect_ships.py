@@ -1,13 +1,15 @@
-"""Collects the results of hunt_rows.py and hunt_engines.py into found_ships/found_ships.json and
-tests them.
+"""Tests the results of hunt_rows.py and hunt_engines.py and adds them to the database found_ships/.
 
-Every ship is simulated again here, independently of the C++ code, and duplicates are removed. Then
+The database has all ships that our programs have found, also those that are only in the viewer's
+lists. It has one text file per speed and one line per ship: period, dx, dy and the cells of the
+first generation as run-length encoded text (RLE). A ship moves by dx columns and dy rows in one
+period. Speeds with very many ships have several files, split by the number of live cells. Ships are
+only added, never removed, so it is enough to give the folders of new runs.
+data/found_ships_index.json lists the files and the limits of all complete searches.
+
+Every new ship is simulated here, independently of the C++ code, and duplicates are removed. Then
 the complete searches of row_search are tested: a ship from known_ships/ that lies inside their
-limits must have been found by us as well.
-
-Some searches find very many similar ships, for example chains of small ships side by side. Of
-these, only the smallest are kept: --per-period limits the ships of engine_search, --per-file those
-of one row_search, and --keep those in found_ships.json.
+limits must be in the database.
 
 With --atlas, the smallest ships of every speed and period are also added to the viewer's list of
 ships larger than 8x8 (data/spaceships_frontier.json).
@@ -17,12 +19,12 @@ Usage:  python3 collect_ships.py [--atlas] runs/rows-* runs/engines-*
 import argparse
 import glob
 import json
-import math
 import os
 import re
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import datetime, timezone
+from itertools import islice
 from multiprocessing import Pool
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -32,11 +34,15 @@ from hunt_beyond_8x8 import (inf_step, normalize_pts, pack_to_json_cycles, read_
 from import_known_ships import parse_rle, to_rle
 
 Cells = list[tuple[int, int]]
+Ship = tuple[int, int, int, str]  # Period, dx, dy, RLE: one line of the database
+
+# Speeds with more ships are split into several files, because GitHub refuses files over 100 MB
+SHIPS_PER_FILE = 100_000
 
 
-def describe(job: tuple[Cells, int]) -> dict | None:
-    """Simulate a ship for the given period and measure it. Return None if it does not repeat."""
-    cells, period = job[:2]
+def simulate(cells: Cells, period: int) -> dict | None:
+    """Simulate a ship. Return it in its standard direction and generation, or None if it does not
+    repeat after the period."""
     generations = [set(map(tuple, cells))]
     for _ in range(period):
         generations.append(inf_step(generations[-1]))
@@ -47,17 +53,28 @@ def describe(job: tuple[Cells, int]) -> dict | None:
         grid[r][c] = "#"
     if start != end:
         return None
-    ship = verify_and_canonicalize(["".join(row) for row in grid], period, c1 - c0, r1 - r0)
-    if ship is None:
-        return None
+    return verify_and_canonicalize(["".join(row) for row in grid], period, c1 - c0, r1 - r0)
 
-    # Strip that contains the ship in all generations, along the direction of travel (dx, dy)
+
+def check_result(line: str) -> Ship | None:
+    """Simulate the ship in one line of a result file. Return None if it is not a ship."""
+    result = json.loads(line)
+    ship = simulate(result["cells"], result["period"])
+    return ship and (ship["period"], ship["dx"], ship["dy"], to_rle(ship["phasesPts"][0]))
+
+
+def measure(job: tuple[str, int]) -> dict:
+    """Simulate a known ship (RLE, period) and measure what `covers` needs."""
+    rle, period = job
+    ship = simulate(parse_rle(rle), period)
     generations = [set(ship["phasesPts"][0])]
     ship["mean"] = sum(map(len, ship["phasesPts"])) / period
     ship["length"] = max(ship["bboxWidth"], ship["bboxHeight"])
     ship["rle"] = to_rle(ship["phasesPts"][0])
     if period > 24:  # Too long for row_search, so that the strip is not needed
         return ship
+
+    # Strip that contains the ship in all generations, along the direction of travel (dx, dy)
     for _ in range(period - 1):
         generations.append(inf_step(generations[-1]))
     dx, dy = ship["dx"], ship["dy"]
@@ -142,20 +159,31 @@ def covers(search: dict, ship: dict) -> bool:
     return ship["strip"] <= search["width"] and (search["width"] - ship["strip"]) % 2 == 0
 
 
-def add_to_atlas(found: list[dict], per_speed: int) -> None:
-    """Add the `per_speed` smallest new ships of every speed and period to the viewer's list."""
+def add_to_atlas(groups: dict[tuple, list[Ship]], per_speed: int) -> None:
+    """Add the `per_speed` smallest new ships of every speed and period to the viewer's list.
+    `groups` has the ships of each speed and period, small ones first."""
     path = f"{ROOT}/data/spaceships_frontier.json"
     atlas = json.load(open(path, encoding="utf-8"))
     ships = read_atlas_ships(atlas)
     n_old = len(ships)
+    stored = {(s["period"], s["dx"], s["dy"], to_rle(s["phasesPts"][0])) for s in ships.values()}
+
+    # The box of a ship in all generations is only known after the simulation. So a few more ships
+    # than needed are simulated, and those with a wrong length are left out in the loop below
+    jobs = []
+    for group in groups.values():
+        new = ((parse_rle(ship[3]), ship[0]) for ship in group if ship not in stored)
+        jobs += islice((job for job in new if max(map(max, job[0])) < 70), per_speed + 100)
+    with Pool(min(128, os.cpu_count())) as pool:
+        found = pool.starmap(simulate, jobs, chunksize=20)
 
     n_added = Counter()
     names = {ship["name"].split(" (")[0] for ship in ships.values()}
     area = lambda s: s["bboxWidth"] * s["bboxHeight"]
-    for ship in sorted(found, key=lambda s: (s["alive"], s["mean"], area(s), s["rle"])):
+    for ship in sorted(found, key=lambda s: (s["alive"], area(s), s["canonKey"])):
         kind = (ship["period"], ship["dx"], ship["dy"])
         length = max(ship["bboxWidth"], ship["bboxHeight"])
-        if ship["canonKey"] in ships or n_added[kind] >= per_speed or length <= 8 or length > 70:
+        if n_added[kind] >= per_speed or length <= 8 or length > 70:
             continue
         n_added[kind] += 1
         base = name = f"{ship['alive']}P{ship['period']}H{ship['dx']}V{ship['dy']}"
@@ -165,7 +193,8 @@ def add_to_atlas(found: list[dict], per_speed: int) -> None:
             name = f"{base}.{k}"
         names.add(name)
         speed = speed_label(ship["dx"], ship["dy"], ship["period"])
-        ships[ship["canonKey"]] = ship | {"source": ship["program"], "name": f"{name} ({speed})"}
+        ships[ship["canonKey"]] = ship | {"source": "row_search or engine_search",
+                                          "name": f"{name} ({speed})"}
 
     ordered = sorted(ships.values(),
                      key=lambda s: (s["period"], s["dx"], s["dy"], s["alive"], area(s)))
@@ -174,9 +203,9 @@ def add_to_atlas(found: list[dict], per_speed: int) -> None:
     n = len(ordered)
     counts = {"uniqueConcreteCycles": n, "uniqueSymmetryCycles": n, "elementaryCycles": n}
     # The viewer shows this note below its table of ship counts
-    note = (f"This is a selection of the {len(found):,} ships found by row_search and "
-            f"engine_search: for each speed and period, only the {per_speed} smallest new ships up "
-            f"to 70 cells long were added. found_ships/found_ships.json has more.")
+    note = (f"This is a selection of all {sum(map(len, groups.values())):,} ships in found_ships/: "
+            f"for each speed and period, only the {per_speed} smallest new ships up to 70 cells "
+            f"long were added.")
     del atlas["cycles"]
     atlas.update({"width": width, "height": height, "patternCount": n, "note": note} | counts)
     with open(path, "w", encoding="utf-8") as f:  # One ship per line
@@ -201,55 +230,47 @@ def add_to_atlas(found: list[dict], per_speed: int) -> None:
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("run_dirs", nargs="+")
+    ap.add_argument("run_dirs", nargs="*")
     ap.add_argument("--atlas", action="store_true", help="add the smallest ships to the viewer")
     ap.add_argument("--per-speed", type=int, default=300,
                     help="with --atlas: new ships per speed and period")
-    ap.add_argument("--per-period", type=int, default=300,
-                    help="ships from engine_search per speed and period")
-    ap.add_argument("--per-file", type=int, default=20000,
-                    help="ships from one search of row_search")
-    ap.add_argument("--keep", type=int, default=3000,
-                    help="ships in found_ships.json per speed and period")
     args = ap.parse_args()
-    run_dirs = args.run_dirs
-    raw, searches = [], []
-    for run_dir in run_dirs:
-        from_engines = {}  # Ships of engine_search by speed and period
-        lowered = {}  # {search with too many ships: mean cells of the smallest ship left out}
-        for path in glob.glob(f"{run_dir}/*.jsonl"):
-            from_rows = []
-            for line in open(path, encoding="utf-8"):
-                if not line.endswith("]}\n"):  # The last line of a stopped search can be cut off
-                    continue
-                entry = json.loads(line)
-                if "mean" in entry:  # From row_search
-                    from_rows.append((entry["mean"], entry["cells"], entry["period"]))
-                else:
-                    speed = (entry["period"], entry["dx"], entry["dy"])
-                    from_engines.setdefault(speed, []).append(entry["cells"])
-            from_rows.sort()
-            if len(from_rows) > args.per_file:
-                lowered[os.path.basename(path)[:-6]] = from_rows[args.per_file][0]
-            raw += [(cells, period, "row_search") for _, cells, period in from_rows[:args.per_file]]
-        for (period, _, _), ships in from_engines.items():
-            smallest = sorted(ships, key=len)[:args.per_period]
-            raw += [(cells, period, "engine_search") for cells in smallest]
-        if not os.path.exists(f"{run_dir}/searches.log"):
-            continue
-        for line in open(f"{run_dir}/searches.log", encoding="utf-8"):
+
+    # What we have already
+    index_path = f"{ROOT}/data/found_ships_index.json"
+    old_paths = glob.glob(f"{ROOT}/found_ships/*.txt")
+    old, searches = set(), []
+    for path in old_paths:
+        for line in open(path, encoding="utf-8"):
+            period, dx, dy, rle = line.split()
+            old.add((int(period), int(dx), int(dy), rle))
+    if os.path.exists(index_path):
+        searches = json.load(open(index_path, encoding="utf-8"))["completeSearches"]
+
+    # New results, and the viewer's ships from other programs, all as lines of a result file
+    results = []
+    for path in [path for run_dir in args.run_dirs for path in glob.glob(f"{run_dir}/*.jsonl")]:
+        # The last line of a stopped search can be cut off
+        results += [line for line in open(path, encoding="utf-8") if line.endswith("]}\n")]
+    for name in ["spaceships_8x8", "spaceships_frontier"]:
+        atlas = json.load(open(f"{ROOT}/data/{name}.json", encoding="utf-8"))
+        for s in atlas["cycles"]:
+            # Bit (row*width + col) of maskHex is cell (row, col)
+            bits = enumerate(bin(int(s["maskHex"], 16))[:1:-1])
+            cells = normalize_pts([divmod(i, atlas["width"]) for i, bit in bits if bit == "1"])[0]
+            if (s["period"], s["dx"], s["dy"], to_rle(cells)) not in old:
+                results.append(json.dumps({"cells": cells, "period": s["period"]}))
+
+    for path in [f"{run_dir}/searches.log" for run_dir in args.run_dirs]:
+        for line in open(path, encoding="utf-8") if os.path.exists(path) else []:
             m = re.search(r"P=(\d+) shift=(\d+) shear=(-?\d+)(?: drift=(\d+))? sym=(\w+) "
                           r"width=(\d+) max_cells=(\d+)(?: front_period=(\d+) front_rows=(\d+))?: "
                           r"\d+ ships, COMPLETE,", line)
-            if not m:
-                continue
-            # The first word of the line is the name of the search. If some of its ships are left
-            # out, it is only complete below their size
-            max_cells = min(int(m[7]), math.ceil(lowered.get(line.split()[0], 1e9)) - 1)
-            searches.append({"P": int(m[1]), "shift": int(m[2]), "shear": int(m[3]),
-                             "drift": int(m[4] or 0), "sym": m[5], "width": int(m[6]),
-                             "max_cells": max_cells, "front_period": int(m[8] or 0),
-                             "front_rows": int(m[9] or 0)})
+            if m:
+                searches.append({"P": int(m[1]), "shift": int(m[2]), "shear": int(m[3]),
+                                 "drift": int(m[4] or 0), "sym": m[5], "width": int(m[6]),
+                                 "max_cells": int(m[7]), "front_period": int(m[8] or 0),
+                                 "front_rows": int(m[9] or 0)})
     # For each kind of search, keep those that are not contained in a wider one with a higher cell
     # limit. A glide symmetric strip contains only those whose width is also even, or also odd
     kind = lambda s: (s["P"], s["shift"], s["shear"], s["drift"], s["sym"], s["front_period"],
@@ -262,51 +283,68 @@ def main():
     known = json.load(open(f"{ROOT}/known_ships/known_ships.json", encoding="utf-8"))["ships"]
     known = [s for s in known if s["elementary"] and s["period"] <= 40 and s["alive"] < 500]
     with Pool(min(128, os.cpu_count())) as pool:
-        results = pool.map(describe, raw, chunksize=50)
-        known = pool.map(describe, [(parse_rle(s["rle"]), s["period"]) for s in known], chunksize=5)
-    n_bad = results.count(None)
-    ships = {s["canonKey"]: s | {"program": job[2]} for s, job in zip(results, raw) if s}
-    known_keys = {s["canonKey"] for s in known}
+        tested = pool.map(check_result, results, chunksize=100)
+        known = pool.map(measure, [(s["rle"], s["period"]) for s in known], chunksize=5)
+    new = set(tested) - old - {None}
+    ships = old | new
+    known_ships = {(s["period"], s["dx"], s["dy"], s["rle"]) for s in known}
 
     expected = [s for s in known if any(covers(search, s) for search in complete)]
-    missed = [s for s in expected if s["canonKey"] not in ships]
-    print(f"{len(raw)} raw results, {n_bad} failed the simulation, {len(ships)} different ships, "
-          f"{len(known_keys & ships.keys())} of them in the public collections")
+    missed = [s for s in expected if (s["period"], s["dx"], s["dy"], s["rle"]) not in ships]
+    print(f"{len(results)} results, {tested.count(None)} failed the simulation, {len(new)} new "
+          f"ships\nDatabase: {len(old)} -> {len(ships)} ships, {len(known_ships & ships)} of them "
+          f"in the public collections")
     print(f"Test: {len(expected)} known ships lie inside our complete searches, "
           f"{len(missed)} of them were missed")
     for s in missed[:10]:
         print("  MISSED:", s["period"], s["dx"], s["dy"], s["symmetry"], "strip", s["strip"],
               "cells", s["alive"], s["rle"])
 
-    order = sorted(ships.values(), key=lambda s: (s["period"] / s["dx"], s["dy"], s["period"],
-                                                  s["alive"], s["rle"]))
-    n_ships, written = Counter(), []
-    for s in order:
-        n_ships[s["dx"], s["dy"], s["period"]] += 1
-        if n_ships[s["dx"], s["dy"], s["period"]] <= args.keep:
-            written.append(s)
-    header = {"count": len(written), "found": len(order),
-              "largestNumberPerSpeedAndPeriod": args.keep, "completeSearches": complete}
+    # The first generation has the fewest cells. "12o" are 12 live cells
+    n_cells = {ship: sum(int(n or 1) for n in re.findall(r"(\d*)o", ship[3])) for ship in ships}
+    by_speed = defaultdict(list)
+    for ship in sorted(ships):
+        by_speed[speed_label(ship[1], ship[2], ship[0])].append(ship)
     os.makedirs(f"{ROOT}/found_ships", exist_ok=True)
-    with open(f"{ROOT}/found_ships/found_ships.json", "w", encoding="utf-8") as f:
-        f.write(json.dumps(header)[:-1] + ',\n "ships": [\n')
-        f.write(",\n".join("  " + json.dumps({
-            "speed": speed_label(s["dx"], s["dy"], s["period"]), "period": s["period"],
-            "dx": s["dx"], "dy": s["dy"], "alive": s["alive"], "mean": round(s["mean"], 1),
-            "strip": s.get("strip"), "symmetry": s.get("symmetry"),
-            "bboxWidth": s["bboxWidth"], "bboxHeight": s["bboxHeight"],
-            "inPublicCollection": s["canonKey"] in known_keys, "rle": s["rle"]})
-            for s in written) + "\n ]\n}\n")
+    files = []
+    for speed, group in by_speed.items():
+        name = speed.replace("/", "").replace(" orth", "_orthogonal").replace(" diag", "_diagonal")
+        # Lowest and highest number of live cells in each file. If a file would have too many ships,
+        # its two halves are added to the list instead. The limits are always at the same places, so
+        # that new ships change only a few lines
+        parts = [(1, 1024)]
+        for low, high in parts:
+            part = [ship for ship in group if low <= n_cells[ship] <= high]
+            if len(part) > SHIPS_PER_FILE and low < high:
+                middle = (low + high) // 2
+                parts += [(low, middle), (middle + 1, high)]
+            elif part:
+                cells = "" if len(part) == len(group) else f"_{low}-{high}_cells"
+                files.append({"file": f"{name}{cells}.txt", "speed": speed, "ships": len(part)})
+                path = f"{ROOT}/found_ships/{name}{cells}.txt"
+                with open(f"{path}.tmp", "w", encoding="utf-8") as f:
+                    f.writelines(f"{period} {dx} {dy} {rle}\n" for period, dx, dy, rle in part)
+                os.replace(f"{path}.tmp", path)  # The old file is kept until the new one is ready
+    # Files that have been split
+    for path in set(old_paths) - {f"{ROOT}/found_ships/{file['file']}" for file in files}:
+        os.remove(path)
+    files.sort(key=lambda file: file["ships"])
+    lines = lambda entries: ",\n".join(json.dumps(entry) for entry in entries)
+    with open(index_path, "w", encoding="utf-8") as f:
+        f.write(f'{{"ships": {len(ships)},\n"files": [\n{lines(files)}\n],\n'
+                f'"completeSearches": [\n{lines(complete)}\n]}}\n')
 
-    print(f"\n{'speed':>16} {'period':>6} {'ships':>7} {'known':>6}  fewest cells")
-    for dx, dy, period in dict.fromkeys((s["dx"], s["dy"], s["period"]) for s in order):
-        same = [s for s in order if (s["dx"], s["dy"], s["period"]) == (dx, dy, period)]
-        n_known = sum(s["canonKey"] in known_keys for s in same)
-        print(f"{speed_label(dx, dy, period):>16} {period:6d} {len(same):7d} {n_known:6d}  "
-              f"{[s['alive'] for s in same[:6]]}")
+    groups = defaultdict(list)
+    for ship in sorted(ships, key=lambda s: (s[0] / s[1], s[2], s[0], n_cells[s], s[3])):
+        groups[ship[:3]].append(ship)
+    print(f"\n{'speed':>16} {'period':>6} {'ships':>7} {'new':>7} {'known':>6}  fewest cells")
+    for (period, dx, dy), group in groups.items():
+        print(f"{speed_label(dx, dy, period):>16} {period:6d} {len(group):7d} "
+              f"{len(new.intersection(group)):7d} {len(known_ships.intersection(group)):6d}  "
+              f"{[n_cells[ship] for ship in group[:6]]}")
 
     if args.atlas:
-        add_to_atlas(order, args.per_speed)
+        add_to_atlas(groups, args.per_speed)
 
 
 if __name__ == "__main__":

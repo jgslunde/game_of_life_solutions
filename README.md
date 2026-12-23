@@ -28,7 +28,7 @@ python3 hunt_rows.py --hours 3                   # goes on where the last run st
 python3 hunt_rows.py --hours 3 --front           # ships with longer periods, see --front-period below
 python3 hunt_engines.py --hours 1
 
-# Test all results, remove duplicates and write found_ships/found_ships.json
+# Test all results and add the new ships to the database in found_ships/
 python3 collect_ships.py runs/rows-* runs/engines-*
 # The same, and also add the smallest ships of every speed to the viewer
 python3 collect_ships.py --atlas runs/rows-* runs/engines-*
@@ -70,14 +70,38 @@ Several short searches give more variety than one long search, because each one 
 ### Where the ships are
 - `data/spaceships_frontier.json`: the ships larger than 8x8 that the viewer shows. Only the first generation
   of each ship is stored; the viewer calculates the others.
-- `found_ships/found_ships.json`: the ships found with `row_search` and `engine_search`, one per line. For
-  speeds and periods with very many ships, only the 3,000 smallest are listed. `completeSearches` lists the
-  limits inside which all ships were found.
+- `found_ships/`: the database of all ships that our programs have found, see below.
+- `data/found_ships_index.json`: the files of the database, the number of ships in each, and
+  `completeSearches`, the limits inside which all ships were found.
 - `known_ships/`: ships from public collections, with credits. They are only used to test our searches
   and are not shown in the viewer.
 
 `collect_ships.py --atlas`, `hunt_ships.py` and `hunt_beyond_8x8.py` all add their new ships to
-`data/spaceships_frontier.json` and keep the ships that are already there.
+`data/spaceships_frontier.json` and keep the ships that are already there. `collect_ships.py` also adds
+ships from this file to the database, if they are missing there.
+
+### The database `found_ships/`
+The folder has one text file per speed and nothing else. Speeds with more than 100,000 ships are split into
+several files by the number of live cells, because GitHub refuses files over 100 MB. For example,
+`c3_orthogonal_129-136_cells.txt` has the c/3 ships with 129 to 136 cells. `collect_ships.py` does this
+automatically.
+
+Each line is one ship: its period, its movement in one period (dx columns to the right and dy rows down) and
+the cells of its first generation. For example, the glider is `4 1 1 obo$b2o$bo!`. The cells are in the usual
+text format for the Game of Life (RLE): `b` is a dead cell, `o` a live cell, `$` ends a row, `!` ends the
+ship, and `3o` means `ooo`.
+
+Everything else can be calculated from this. Ships are turned so that they move right, or right and down, and
+the first generation is the one with the fewest live cells. To read all ships in Python:
+```python
+import glob
+
+for path in glob.glob("found_ships/*.txt"):
+    for line in open(path):
+        period, dx, dy, rle = line.split()
+```
+About 390,000 of the ships are from a single search at c/3. They are different combinations of about 6,000
+small pieces side by side.
 
 ## Viewer
 ```bash

@@ -1,7 +1,7 @@
 """Runs engine_search for all speeds for which we know small ships, one after the other, for several
 rounds.
 
-The escorts are the smallest ships of each speed in found_ships/found_ships.json. Every search also
+The escorts are the smallest ships of each speed in the database found_ships/. Every search also
 gets a few random ships of this speed with longer periods as a start. So all searches are different,
 and they find different engines.
 
@@ -9,10 +9,12 @@ Usage:  python3 hunt_engines.py --hours 1
 Outputs go to runs/engines-<date>/. Collect them with collect_ships.py.
 """
 import argparse
+import glob
 import itertools
 import json
 import os
 import random
+import re
 import subprocess
 import sys
 import threading
@@ -26,12 +28,12 @@ sys.path.insert(0, os.path.join(ROOT, "known_ships"))
 from import_known_ships import parse_rle
 
 
-def write_ships(path: str, ships: list[dict]) -> None:
-    """Write ships in the format that engine_search reads."""
+def write_ships(path: str, ships: list[tuple[int, int, int, str]]) -> None:
+    """Write ships (period, dx, dy, RLE) in the format that engine_search reads."""
     with open(path, "w", encoding="utf-8") as f:
-        for ship in ships:
-            f.write(json.dumps({"period": ship["period"], "dx": ship["dx"], "dy": ship["dy"],
-                                "cells": parse_rle(ship["rle"])}) + "\n")
+        for period, dx, dy, rle in ships:
+            ship = {"period": period, "dx": dx, "dy": dy, "cells": parse_rle(rle)}
+            f.write(json.dumps(ship) + "\n")
 
 
 def main():
@@ -54,15 +56,21 @@ def main():
     out_dir = f"{ROOT}/runs/engines-{datetime.now().strftime('%Y%m%d-%H%M%S')}-{os.getpid()}"
     os.makedirs(out_dir)
 
-    found = json.load(open(f"{ROOT}/found_ships/found_ships.json", encoding="utf-8"))["ships"]
-    groups = defaultdict(list)  # Ships with short periods: these are the escorts
-    for ship in sorted(found, key=lambda s: s["alive"]):
-        length = max(ship["bboxWidth"], ship["bboxHeight"])
-        if 3 <= ship["period"] <= 10 and length <= args.max_length:
-            groups[ship["period"], ship["dx"], ship["dy"]].append(ship)
+    found = defaultdict(list)  # {(period, dx, dy): the 3,000 ships with the fewest cells}
+    for path in glob.glob(f"{ROOT}/found_ships/*.txt"):
+        for line in open(path, encoding="utf-8"):
+            period, dx, dy, rle = line.split()
+            found[int(period), int(dx), int(dy)].append((int(period), int(dx), int(dy), rle))
+    # "12o" are 12 live cells
+    n_cells = lambda ship: sum(int(n or 1) for n in re.findall(r"(\d*)o", ship[3]))
+    found = {kind: sorted(ships, key=n_cells)[:3000] for kind, ships in found.items()}
     # Name of the speed: (what to give to --speed, period and movement of the escorts)
     speeds = {"c2": ("c2", 4, 2, 0), "c12": ("c12", 48, 4, 4)}
-    for (period, dx, dy), ships in sorted(groups.items()):
+    for (period, dx, dy), ships in sorted(found.items()):
+        # Only ships with short periods can be escorts
+        ships = [s for s in ships if max(map(max, parse_rle(s[3]))) < args.max_length]
+        if not 3 <= period <= 10 or not ships:
+            continue
         name = f"p{period}_dx{dx}_dy{dy}"
         speeds[name] = (f"{out_dir}/{name}.escorts", period, dx, dy)
         write_ships(speeds[name][0], ships[:args.escorts])
@@ -78,9 +86,9 @@ def main():
             k = next(jobs)
             name = list(speeds)[k % len(speeds)]
             speed, period, dx, dy = speeds[name]
-            longer = [s for s in found if s["period"] > period and s["period"] % period == 0
-                      and Fraction(s["dx"], s["period"]) == Fraction(dx, period)
-                      and (s["dy"] > 0) == (dy > 0)]
+            longer = [ship for (p, x, y), ships in found.items()
+                      if p > period and p % period == 0 and (y > 0) == (dy > 0)
+                      and Fraction(x, p) == Fraction(dx, period) for ship in ships]
             start = f"{out_dir}/{name}_{k:05d}.start"
             write_ships(start, random.sample(longer, min(args.start_ships, len(longer))))
             cmd = [args.engine, "--speed", speed, "--seconds", str(args.seconds),
