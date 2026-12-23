@@ -6,8 +6,13 @@ A spaceship is a pattern that repeats itself after some generations (its period)
 Speeds are given in units of c, which is one cell per generation. For example, 2c/5 means 2 cells per
 5 generations.
 
-`row_search` builds a ship row by row inside a strip of a given width. It drops every partial ship that
-breaks the rules or cannot be continued.
+There are two programs. They find different kinds of ships:
+- `row_search` finds **all** ships within given limits. It builds a ship row by row inside a strip of a given
+  width. It drops every partial ship that breaks the rules or cannot be continued. It is best for ships that
+  are small or narrow and have short periods (up to about 10; with `--front-period` up to 24).
+- `engine_search` tries random combinations of small moving ships and random cells, and simulates them. If
+  something new moves on and leaves nothing behind, it is a ship. It finds large ships with long periods, but
+  never all of them.
 
 ```bash
 make                                             # build all programs
@@ -15,39 +20,59 @@ make test                                        # run all tests
 
 # One search: ships that move 2 cells in 5 generations, with mirror symmetry, in a strip of 15 cells
 ./row_search -p 5 -k 2 -w 15 --sym odd -o ships.jsonl
+# One minute of simulations at c/2
+./engine_search --speed c2 --seconds 60 -o ships.jsonl
 
-# Many searches on the whole machine, for 3 hours. The results go to runs/rows-<date>/
-python3 hunt_rows.py --hours 3
+# Many searches on the whole machine. The results go to runs/rows-<date>/ and runs/engines-<date>/
+python3 hunt_rows.py --hours 3                   # goes on where the last run stopped
+python3 hunt_rows.py --hours 3 --front           # ships with longer periods, see --front-period below
+python3 hunt_engines.py --hours 1
 
 # Test all results, remove duplicates and write found_ships/found_ships.json
-python3 collect_ships.py runs/rows-*
+python3 collect_ships.py runs/rows-* runs/engines-*
 # The same, and also add the smallest ships of every speed to the viewer
-python3 collect_ships.py --atlas runs/rows-*
+python3 collect_ships.py --atlas runs/rows-* runs/engines-*
 ```
 
+### Options of `row_search`
 `./row_search --help` lists all options. The options that select the kind of ship are:
 
 | Option | Ships |
 |---|---|
 | `--sym none`, `odd`, `even` | horizontal or vertical ships; `odd` and `even` are mirror symmetric around a cell or an edge |
+| `--sym gutter` | like `odd`, but the middle column is always empty. Much faster, so that wider strips are possible |
 | `--sym glide` | ships that become their own mirror image after half a period (`-p` is the half period) |
 | `--sideways` | short ships that can be very wide; `-w` is the length of the ship |
-| `--shear 1` | diagonal ships that are narrow; `-w` is the width across the direction of travel |
+| `--diagonal none`, `mirror`, `glide` | diagonal ships without symmetry, mirror symmetric around the direction of travel, or glide symmetric (`-p` is half of the period). `-w` is the width across the direction of travel, counted in diagonals |
 | `--shear -1` | diagonal ships that are short but can be wide; `-w` is the length, counted in steps of column + row |
+| `--shear 1` | the same ships as `--diagonal none`, but slower. Also possible with `--breadth-first` |
 | `--drift K` | diagonal ships in a small upright box (`K` is the same number as for `-k`); `-w` is the width of the box |
+| `--front-period Q` | ships with the long period `-p` whose first rows repeat after `Q` generations already. Most known ships with long periods are like this: only their rear part needs the long period. These searches are often 10 to 1000 times faster |
+
+The normal search method needs a computer with AVX-512 instructions. On other computers, the program uses an
+older method (`--breadth-first`), which is slower and needs much more memory.
 
 ### What "COMPLETE" means
 Each search ends with one line. `COMPLETE` means that the search found every ship within its limits: the
-kind of ship, the strip width (`-w`), the mean number of live cells per generation (`--max-cells`) and
-the length (`--max-rows`). `incomplete` means that there were too many partial ships and some were
-dropped, so ships can be missing. `COMPLETE (not all combinations of parts tried)` means that no partial
-ship was dropped, but that some finished ships were not written out, because they can be put together in
-too many ways.
+kind of ship, the strip width (`-w`), the mean number of live cells per generation (`--max-cells`), the
+length (`--max-rows`) and the front (`--front-period`). `out of time` or `incomplete` means that ships can
+be missing.
+
+### Speeds of `engine_search`
+| Option | Ships that are combined |
+|---|---|
+| `--speed c2` | the light, middle and heavy weight spaceship (c/2) |
+| `--speed c12` | the switch engine, a small pattern that moves diagonally at c/12 and leaves debris behind |
+| `--speed FILE` | the ships in a file, all with the same speed and period |
+
+Several short searches give more variety than one long search, because each one follows other ideas.
 
 ### Where the ships are
-- `data/spaceships_frontier.json`: the ships larger than 8x8 that the viewer shows.
-- `found_ships/found_ships.json`: all ships found with `row_search`, one per line. `completeSearches`
-  lists the limits inside which this list has all ships.
+- `data/spaceships_frontier.json`: the ships larger than 8x8 that the viewer shows. Only the first generation
+  of each ship is stored; the viewer calculates the others.
+- `found_ships/found_ships.json`: the ships found with `row_search` and `engine_search`, one per line. For
+  speeds and periods with very many ships, only the 3,000 smallest are listed. `completeSearches` lists the
+  limits inside which all ships were found.
 - `known_ships/`: ships from public collections, with credits. They are only used to test our searches
   and are not shown in the viewer.
 

@@ -181,8 +181,6 @@ def merge(raw_files: list[str]) -> None:
     max_w = max(x["bboxWidth"] for x in ship_list)
     max_h = max(x["bboxHeight"] for x in ship_list)
     cycles = pack_to_json_cycles(ship_list, max_w, max_h, is_ship=True)
-    for cycle in cycles:
-        del cycle["grids"]  # The viewer reads phaseHex; the text pictures would make the file many times larger
     payload = {
         "width": max_w, "height": max_h, "boundary": "infinite", "torus": False, "mode": "spaceship",
         "patternFilter": "spaceships", "symmetryDedup": True, "pruned": True, "hasBasins": False,

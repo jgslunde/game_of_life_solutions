@@ -325,6 +325,26 @@
     return nxt;
   }
 
+  // Ships are stored with their first generation only. This calculates all generations of one
+  // period. Like the first one, each is moved to the top left corner of the frame.
+  function shipPhases(mask, width, height, period) {
+    const bits = mask.toString(2); // The last character is cell (0, 0)
+    let cells = [];
+    for (let i = 0; i < bits.length; i++) {
+      if (bits[bits.length - 1 - i] === '1') cells.push([Math.floor(i / width), i % width]);
+    }
+    const phases = [mask];
+    for (let t = 1; t < period; t++) {
+      cells = infStepCells(cells);
+      const top = Math.min(...cells.map(([r]) => r));
+      const left = Math.min(...cells.map(([, c]) => c));
+      const digits = new Array(width * height).fill('0');
+      for (const [r, c] of cells) digits[digits.length - 1 - ((r - top) * width + c - left)] = '1';
+      phases.push(BigInt('0b' + digits.join('')));
+    }
+    return phases;
+  }
+
   function getWorldShipSequence(cycle, width, height) {
     if (cycle._shipWorld) return cycle._shipWorld;
     const mask0 = cycle.phases[0];
@@ -668,7 +688,17 @@
     }
 
     json.cycles.forEach((c, idx) => {
-      if ((!Array.isArray(c.phases) || c.phases.length === 0) && Array.isArray(c.phaseHex) && c.phaseHex.length > 0) {
+      if (!c.phases && !c.phaseHex && c.maskHex && (c.dx || c.dy)) {
+        // Only calculated when the ship is shown for the first time
+        Object.defineProperty(c, 'phases', {
+          configurable: true,
+          get() {
+            const phases = shipPhases(BigInt(c.maskHex), json.width, json.height, c.period);
+            Object.defineProperty(c, 'phases', { value: phases });
+            return phases;
+          },
+        });
+      } else if ((!Array.isArray(c.phases) || c.phases.length === 0) && Array.isArray(c.phaseHex) && c.phaseHex.length > 0) {
         c.phases = c.phaseHex.map((h) => BigInt(h));
       } else if (!Array.isArray(c.phases) || c.phases.length === 0) {
         const fallback = c.cycleMask ?? c.mask ?? (c.maskHex ? BigInt(c.maskHex) : 0);

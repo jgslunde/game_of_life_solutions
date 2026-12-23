@@ -5,10 +5,11 @@ SEARCH   := life_search
 SHIPS    := ship_search
 SOUP     := soup_mine
 ROWS     := row_search
+ENGINES  := engine_search
 
 .PHONY: all clean test
 
-all: $(TARGET) $(SEARCH) $(SHIPS) $(SOUP) $(ROWS)
+all: $(TARGET) $(SEARCH) $(SHIPS) $(SOUP) $(ROWS) $(ENGINES)
 
 $(TARGET): life_cycles.cpp decompose.hpp
 	$(CXX) $(CXXFLAGS) -o $@ $<
@@ -25,7 +26,10 @@ $(SOUP): soup_mine.cpp decompose.hpp
 $(ROWS): row_search.cpp decompose.hpp
 	$(CXX) $(CXXFLAGS) -fopenmp -o $@ $<
 
-test: $(TARGET) $(SEARCH) $(SHIPS) $(SOUP) $(ROWS)
+$(ENGINES): engine_search.cpp decompose.hpp
+	$(CXX) $(CXXFLAGS) -fopenmp -o $@ $<
+
+test: $(TARGET) $(SEARCH) $(SHIPS) $(SOUP) $(ROWS) $(ENGINES)
 	./$(TARGET) 2x2 --infinite --summary --verify
 	./$(TARGET) 4x2 --infinite --summary --verify
 	./$(TARGET) 3x3 --infinite --summary --verify
@@ -63,6 +67,23 @@ test: $(TARGET) $(SEARCH) $(SHIPS) $(SOUP) $(ROWS)
 	./$(ROWS) -p 4 -k 1 -w 5 --shear -1 --max-cells 20 | grep ': 1 ships, COMPLETE'
 	./$(ROWS) -p 4 -k 1 -w 5 --drift 1 --max-cells 20 | grep ': 1 ships, COMPLETE'
 	./$(ROWS) -p 4 -k 2 -w 7 --sideways --max-cells 17 | grep ': 2 ships, COMPLETE'
+	# Both search methods must find the same ships, also if many ships share their front or back part
+	./$(ROWS) -p 4 -k 2 -w 19 --sym odd --max-cells 50 | grep ': 7 ships, COMPLETE'
+	./$(ROWS) -p 4 -k 2 -w 19 --sym odd --max-cells 50 --breadth-first | grep ': 7 ships, COMPLETE'
+	./$(ROWS) -p 3 -k 1 -w 7 --sideways --max-cells 60 | grep ': 17 ships, COMPLETE'
+	./$(ROWS) -p 3 -k 1 -w 7 --sideways --max-cells 60 --breadth-first | grep ': 17 ships, COMPLETE'
+	./$(ROWS) -p 4 -k 2 -w 23 --sym gutter --max-cells 50 | grep ': 7 ships, COMPLETE'
+	./$(ROWS) -p 4 -k 2 -w 23 --sym gutter --max-cells 50 --breadth-first --beam 5e6 | grep ': 7 ships, COMPLETE'
+	./$(ROWS) -p 2 -k 1 -w 19 --sym glide --max-cells 60 | grep ': 126 ships, COMPLETE'
+	./$(ROWS) -p 2 -k 1 -w 19 --sym glide --max-cells 60 --breadth-first | grep ': 126 ships, COMPLETE'
+	# A front with a shorter period: a ship with period 12 behind a front with period 4, and the
+	# heavy weight spaceship
+	./$(ROWS) -p 12 -k 6 -w 11 --sym odd --max-cells 44 --front-period 4 | grep ': 2 ships, COMPLETE'
+	# Diagonal rows: the glider, the smallest mirror symmetric c/4 ship, and the 4 narrowest glide symmetric ones
+	./$(ROWS) -p 4 -k 1 -w 8 --diagonal none --max-cells 40 | grep ': 1 ships, COMPLETE'
+	./$(ROWS) -p 4 -k 1 -w 15 --diagonal mirror --max-cells 100 | grep ': 1 ships, COMPLETE'
+	./$(ROWS) -p 2 -k 1 -w 16 --diagonal glide --max-cells 200 | grep ': 4 ships, COMPLETE'
+	./$(ENGINES) --self-test
 	./$(TARGET) 3x3 --spaceships --summary
 	./$(TARGET) 5x4 --spaceships --summary
 	./$(TARGET) 5x4 --spaceships --up-to
@@ -72,4 +93,4 @@ test: $(TARGET) $(SEARCH) $(SHIPS) $(SOUP) $(ROWS)
 	./$(TARGET) 4x3 --infinite --no-prune --summary --verify
 
 clean:
-	rm -f $(TARGET) $(SEARCH) $(SHIPS) $(SOUP) $(ROWS)
+	rm -f $(TARGET) $(SEARCH) $(SHIPS) $(SOUP) $(ROWS) $(ENGINES)

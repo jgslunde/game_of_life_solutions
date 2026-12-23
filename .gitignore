@@ -41,6 +41,7 @@
 /life_search
 /ship_search
 /row_search
+/engine_search
 /soup_mine
 
 # Build directories

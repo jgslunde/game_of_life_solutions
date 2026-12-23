@@ -228,12 +228,15 @@ def classify_known_osc(info: dict) -> str:
 
 
 def pack_to_json_cycles(items: list[dict], max_w: int, max_h: int, is_ship: bool):
+    """Describe oscillators or ships for the viewer. Ships are stored with their first generation
+    only, because the viewer can calculate the others. With long periods, the file would become very
+    large otherwise."""
     out = []
     fit_u53 = (max_w * max_h <= 53)
     for idx, it in enumerate(items, 1):
         phase_ints = []
         grids = []
-        for pts in it["phasesPts"]:
+        for pts in it["phasesPts"][:1] if is_ship else it["phasesPts"]:
             m = 0
             g = [["." for _ in range(max_w)] for _ in range(max_h)]
             for r, c in pts:
@@ -263,6 +266,9 @@ def pack_to_json_cycles(items: list[dict], max_w: int, max_h: int, is_ship: bool
             obj["speed"] = speed_label(it["dx"], it["dy"], it["period"])
             obj["bboxWidth"] = it["bboxWidth"]
             obj["bboxHeight"] = it["bboxHeight"]
+            del obj["cycleMaskHex"]  # The same as maskHex
+            out.append(obj)
+            continue
         if fit_u53:
             obj["mask"] = phase_ints[0]
             obj["cycleMask"] = phase_ints[0]
@@ -278,8 +284,9 @@ def read_atlas_ships(atlas: dict) -> dict[str, dict]:
     """Return the ships of data/spaceships_frontier.json by canonical key, with their names and sources."""
     ships = {}
     for c in atlas["cycles"]:
-        # Bit (row*width + col) of the first number in phaseHex is cell (row, col)
-        bits = bin(int(c["phaseHex"][0], 16))[2:].zfill(atlas["width"] * atlas["height"])[::-1].translate(str.maketrans("01", ".#"))
+        # Bit (row*width + col) of maskHex is cell (row, col)
+        bits = bin(int(c["maskHex"], 16))[2:].zfill(atlas["width"] * atlas["height"])[::-1]
+        bits = bits.translate(str.maketrans("01", ".#"))
         grid = [bits[i:i + atlas["width"]] for i in range(0, len(bits), atlas["width"])]
         ship = verify_and_canonicalize(grid, c["period"], c["dx"], c["dy"])
         ships[ship["canonKey"]] = ship | {"name": c["name"], "source": c["source"]}
@@ -536,8 +543,6 @@ def main():
     s_max_w = max((x["bboxWidth"] for x in ship_list), default=1)
     s_max_h = max((x["bboxHeight"] for x in ship_list), default=1)
     ship_cycles = pack_to_json_cycles(ship_list, s_max_w, s_max_h, is_ship=True)
-    for cycle in ship_cycles:
-        del cycle["grids"]  # The viewer reads phaseHex; the text pictures would make the file many times larger
     ship_payload = {
         "width": s_max_w,
         "height": s_max_h,
