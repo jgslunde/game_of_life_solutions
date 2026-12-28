@@ -100,7 +100,7 @@ for path in glob.glob("found_ships/*.txt"):
     for line in open(path):
         period, dx, dy, rle = line.split()
 ```
-About 390,000 of the ships are from a single search at c/3. They are different combinations of about 6,000
+About 390,000 of the ships are from a single search at c/3. They are different combinations of about 2,800
 small pieces side by side.
 
 ### Which ships count as different
@@ -116,6 +116,118 @@ only fly next to each other are not a new ship. For a pattern with two parts A a
 
 The test uses the exact cells in all generations, so two ships may even touch and still be rejected.
 `engine_search` skips the few patterns for which this test would take more than about 100 seconds.
+
+### Extensible ships and their cores
+Some ships are chains of small pieces side by side. New ones can be made without end, by repeating a part of
+them. We call a ship **extensible** if a part can be cut out so that the rest, pushed together, still flies.
+What is left when nothing can be cut out any more is a **core**. Example at c/3 (both ships fly to the right):
+```
+36 cells      core: 25 cells
+#........     #....
+.##......     .##..
+.##......     .##..
+#........     #....
+..#......     ..#..
+.###.....     .###.
+...#.....     ...#.
+...##....     ...##
+.#...#...     ..#..
+..#......     .#.#.
+....#.#..     .#.#.
+.....###.     ...#.
+.......#.     .#...
+.......##     ..##.
+......#..     ..##.
+.....#.#.     .#...
+.....#.#.
+.......#.
+.....#...
+......##.
+......##.
+.....#...
+```
+**Why this works:** a cell feels only its direct neighbours. If a ship looks the same at two places, the part
+between them can be removed, and neither side notices. For the same reason, the part can also be inserted
+again and again.
+
+**How `find_cores` does it:**
+1. Simulate one period of the ship.
+2. Describe every possible straight cut through the ship by its **joint**: the cells next to the cut that both
+   sides need to know, in all generations. For a cut along the direction of flight, these are two rows. A cut
+   across the direction of flight moves along with the ship. Its joint has two columns in each generation: those
+   next to the cut in the following generation. For diagonal ships, it is four diagonals.
+3. Find joints that occur twice. They may be shifted along the cut, or be some generations apart. The outer
+   edges of the ship count as cuts, too.
+4. Remove the part between the two places and push the rest together.
+5. Do the same with every shorter ship, for all possible cuts, until nothing can be cut out.
+6. If a core consists of several independent ships, go on with each of them.
+
+**What is special about a core:** no joint occurs twice. So there is no infinite family among the cores: for a
+given period and length, only a finite number of ships has no joint twice. This depends only on the ship
+itself, and not on the other ships that we know.
+
+A core can still be a chain of pieces, if all its joints are different. It can also have a smaller ship inside.
+One extensible ship can have several cores, if it can be cut in different ways.
+
+### Combinations of two smaller ships
+Cut two cores in two, and join one part of the first to the other part of the second. If this gives a larger
+core, the larger one is a **combination**. Example at c/3 (all three ships fly up):
+```
+30 cells: a combination   29 cells                  26 cells
+.........|..o.......      .........|....o.....      .........|..o.......
+.........|.oooo.....      .........|..ooo.ooo.      .........|.oooo.....
+.........|o...oo.oo.      .........|.oo......o      .....o...|o...oo.oo.
+.......o.|....o..oo.      .........|o..o...oo.      ....oooo.|....o..oo.
+.....ooo.|......o..o      .......o.|..........      ...o...o.|......o..o
+.oo.oo...|o.........      .....ooo.|..........      ....o.o..|o.........
+.oo..o..o|..........      .oo.oo...|o.........      ........o|..........
+o..o.....|..........      .oo..o..o|..........
+                          o..o.....|..........
+```
+The exact rule:
+- The cut is a straight line through the whole ship, along the direction of flight or across it. A cut across
+  the direction of flight moves along with the ship. The cut can be at a different place in each ship.
+- The joint must be the same in both smaller ships: the cells next to the cut, on both sides, in all
+  generations. Then neither side notices the change, and the joined ship flies.
+- All three ships have the same speed and period. The two smaller ones can be mirrored or start in another
+  generation. They can also be the same ship.
+- "Smaller" means fewer live cells, summed over one period. If two ships have the same number, the one with the
+  shorter RLE counts as smaller, then the first one in alphabetical order.
+
+**What is special about the cores that are left:** none of them can be made from two smaller cores that we know.
+All other cores can be made again from them, in one or more steps.
+
+This depends on the ships that we know. If we find new small ships, a larger ship can become a combination
+later. The rule also keeps ships that can only be made from three or more smaller ones.
+
+### The new database `found_ships_newformat/`
+This will replace `found_ships/`. This folder and `data/all_found_ships.txt.xz` are not in the repository yet:
+they will be added when the current search is finished.
+
+The folder has all cores that are not combinations. Each speed has up to two files:
+
+| File | Ships |
+|---|---|
+| `c3_orthogonal_unique.txt` | no smaller ship of the database is inside |
+| `c3_orthogonal_extended.txt` | a smaller ship is inside, with the same cells in all generations |
+
+Each line has the name of the ship and its cells (RLE). For extended ships, the names of the largest smaller
+ships inside follow. A name is there twice if the ship is inside twice.
+
+The name `58P5H1V0-2` means: 58 live cells, period 5, 1 column to the right and 0 rows down per period, and
+number 2 of the ships for which all this is the same. Names never change. The numbers have gaps, because many
+ships were removed.
+
+`data/all_found_ships.txt.xz` has all ships that we have found, also the extensible ones and the combinations.
+Each line is `period dx dy RLE`, without a name. With this file, the database can be made again if we change
+the rules:
+```bash
+xzcat data/all_found_ships.txt.xz > all.txt
+./find_cores < all.txt > cores.txt                                    # cut out all repeatable parts
+./find_combinations < cores.txt > kept.txt                            # remove the combinations
+./find_subships < kept.txt > inside.txt                               # find the smaller ships inside
+python3 name_ships.py kept.txt inside.txt found_ships_newformat       # give names and write the files
+```
 
 ## Viewer
 ```bash

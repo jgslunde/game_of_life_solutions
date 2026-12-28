@@ -42,6 +42,9 @@
 /ship_search
 /row_search
 /engine_search
+/find_subships
+/find_cores
+/find_combinations
 /soup_mine
 
 # Build directories

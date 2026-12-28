@@ -6,10 +6,13 @@ SHIPS    := ship_search
 SOUP     := soup_mine
 ROWS     := row_search
 ENGINES  := engine_search
+SUBSHIPS := find_subships
+CORES    := find_cores
+COMBINED := find_combinations
 
 .PHONY: all clean test
 
-all: $(TARGET) $(SEARCH) $(SHIPS) $(SOUP) $(ROWS) $(ENGINES)
+all: $(TARGET) $(SEARCH) $(SHIPS) $(SOUP) $(ROWS) $(ENGINES) $(SUBSHIPS) $(CORES) $(COMBINED)
 
 $(TARGET): life_cycles.cpp decompose.hpp
 	$(CXX) $(CXXFLAGS) -o $@ $<
@@ -29,7 +32,16 @@ $(ROWS): row_search.cpp decompose.hpp
 $(ENGINES): engine_search.cpp decompose.hpp
 	$(CXX) $(CXXFLAGS) -fopenmp -o $@ $<
 
-test: $(TARGET) $(SEARCH) $(SHIPS) $(SOUP) $(ROWS) $(ENGINES)
+$(SUBSHIPS): find_subships.cpp
+	$(CXX) $(CXXFLAGS) -fopenmp -o $@ $<
+
+$(CORES): find_cores.cpp decompose.hpp
+	$(CXX) $(CXXFLAGS) -fopenmp -o $@ $<
+
+$(COMBINED): find_combinations.cpp decompose.hpp
+	$(CXX) $(CXXFLAGS) -fopenmp -o $@ $<
+
+test: $(TARGET) $(SEARCH) $(SHIPS) $(SOUP) $(ROWS) $(ENGINES) $(SUBSHIPS) $(CORES) $(COMBINED)
 	./$(TARGET) 2x2 --infinite --summary --verify
 	./$(TARGET) 4x2 --infinite --summary --verify
 	./$(TARGET) 3x3 --infinite --summary --verify
@@ -84,6 +96,12 @@ test: $(TARGET) $(SEARCH) $(SHIPS) $(SOUP) $(ROWS) $(ENGINES)
 	./$(ROWS) -p 4 -k 1 -w 15 --diagonal mirror --max-cells 100 | grep ': 1 ships, COMPLETE'
 	./$(ROWS) -p 2 -k 1 -w 16 --diagonal glide --max-cells 200 | grep ': 4 ships, COMPLETE'
 	./$(ENGINES) --self-test
+	# A c/4 diagonal ship with two gliders inside
+	printf '4 1 1 obo$$b2o$$bo!\n4 1 1 2ob2o2$$bo3bo$$bo2b4o$$bo6bobo2bo$$5bo7bo$$3b2o7bo$$6b2ob2o3bobo$$6bo2bo5b2o$$7b2o6bo2$$5b2o$$5b2o2$$7bobo$$8b2o$$8bo!\n' | ./$(SUBSHIPS) | grep -x '0 0'
+	# A c/4 diagonal ship with one part that can be cut out
+	echo '4 1 1 11bo3bo$$9bo4b2o$$14bo3bo$$9b4o3bobo$$9bo7b2o$$9bo$$7bobo$$4bo4bo$$2bo4b2o$$7bo3bo$$2b4o3bobo$$2bo7b2o$$2bo$$obo$$obo$$bo$$4bo$$2bobo$$3b2o!' | ./$(CORES) | grep -xF '4 1 1 4bo3bo$$2bo4b2o$$7bo3bo$$2b4o3bobo$$2bo7b2o$$2bo$$obo$$obo$$bo$$4bo$$2bobo$$3b2o!'
+	# The first of these three c/3 ships can be made from the other two, so only two are kept
+	printf '3 1 0 o$$b2o$$b2o$$o$$2bo$$b3o$$3bo$$3b2o$$bo$$2bo2bo$$6bo$$6b2o$$6bo$$4b3o$$5bo$$3bo$$4b2o$$4b2o$$3bo!\n3 1 0 o$$b2o$$b2o$$o$$2bo$$b3o$$3bo$$3b2o$$bo$$2bo2bo$$6bo$$6b2o$$5bobo$$7b2o2$$7bo$$5bobo$$5bobo$$6bo!\n3 1 0 2bo$$bobo$$3b2o$$bobo$$2b2o$$o$$bo2bo$$5bo$$5b2o$$5bo$$3b3o$$4bo$$2bo$$3b2o$$3b2o$$2bo!\n' | ./$(COMBINED) | wc -l | grep -x 2
 	./$(TARGET) 3x3 --spaceships --summary
 	./$(TARGET) 5x4 --spaceships --summary
 	./$(TARGET) 5x4 --spaceships --up-to
@@ -93,4 +111,4 @@ test: $(TARGET) $(SEARCH) $(SHIPS) $(SOUP) $(ROWS) $(ENGINES)
 	./$(TARGET) 4x3 --infinite --no-prune --summary --verify
 
 clean:
-	rm -f $(TARGET) $(SEARCH) $(SHIPS) $(SOUP) $(ROWS) $(ENGINES)
+	rm -f $(TARGET) $(SEARCH) $(SHIPS) $(SOUP) $(ROWS) $(ENGINES) $(SUBSHIPS) $(CORES) $(COMBINED)
