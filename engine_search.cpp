@@ -407,7 +407,7 @@ struct Results {  // The ships found so far, each only once
 };
 
 // Reads the cells of a clean arrangement, checks them without the frame, and splits them into
-// independent ships
+// independent ships. Throws SplitTooHard if that would take too long
 std::vector<std::string> split_ships(const Search& search, const Arrangement& a, int period) {
     Cells cells;
     const int low = search.diagonal ? a.edge - frame_length : -48,
@@ -526,7 +526,9 @@ int main(int argc, char** argv) {
         if (search.place(ship, a)) pool[-ship.period].push_back(a);
     }
     std::mutex lock;  // For the pool and the results
-    std::atomic<long> n_tried{0}, n_clean{0};
+    std::atomic<long> n_tried{0}, n_clean{0}, n_too_hard{0};
+    // About 100 seconds. Real ships with periods up to 240 can need 2.6 billion steps
+    gol_decomp::detail::max_split_steps = 3'000'000'000;
     const int measured = search.switch_engine ? 288 : 480 / search.period * search.period;
     // The frame passes debris in half of the time `longest`. A glider, with its speed of c/4, needs
     // longer to leave a diagonal frame that has almost the same speed
@@ -660,7 +662,13 @@ int main(int argc, char** argv) {
             bool new_ship = false;
             if (clean) {
                 ++n_clean;
-                const std::vector<std::string> keys = split_ships(search, a, period);
+                std::vector<std::string> keys;
+                try {
+                    keys = split_ships(search, a, period);
+                } catch (const gol_decomp::detail::SplitTooHard&) {
+                    ++n_too_hard;  // We cannot tell whether this is one ship or several
+                    continue;
+                }
                 std::lock_guard<std::mutex> guard(lock);
                 for (const std::string& key : keys) new_ship |= results.add(key, shortest_period);
                 if (!new_ship) continue;
@@ -683,8 +691,9 @@ int main(int argc, char** argv) {
             }
         }
     }
-    std::printf("speed %s: %ld arrangements tried, %ld without debris. New ships by period:",
-                speed.c_str(), n_tried.load(), n_clean.load());
+    std::printf("speed %s: %ld arrangements tried, %ld without debris (%ld of them skipped because "
+                "they are too hard to split). New ships by period:",
+                speed.c_str(), n_tried.load(), n_clean.load(), n_too_hard.load());
     for (const auto& [period, n] : results.count) std::printf(" p%d: %d", period, n);
     std::printf(". Arrangements with debris by period:");
     for (const auto& [period, group] : pool) std::printf(" p%d: %zu", period, group.size());

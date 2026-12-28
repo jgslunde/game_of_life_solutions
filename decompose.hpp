@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <limits>
 #include <map>
 #include <numeric>
 #include <sstream>
@@ -286,6 +287,11 @@ struct DSU {
         if (a != b) p[a] = b;
     }
 };
+
+// For a few large patterns with many loosely connected parts, the exact search below would practically
+// never end. A program can set a limit here. The search then throws SplitTooHard at the limit
+inline long max_split_steps = std::numeric_limits<long>::max();
+struct SplitTooHard {};
 
 // Attempts to find an exact behavioral split of `phases` into two non-empty independent
 // sub-patterns (out_a, out_b). Returns true iff a valid split exists!
@@ -592,8 +598,10 @@ inline bool find_behavioral_split(const std::vector<CellList>& phases,
     };
 
     bool found = false;
+    long n_steps = 0;
     auto dfs = [&](auto&& self, int depth, bool has_one) -> void {
         if (found) return;
+        if (++n_steps > max_split_steps) throw SplitTooHard{};
         if (depth == G) {
             if (!has_one) return;
             // Verify non-empty in EVERY phase and exact independent Life evolution

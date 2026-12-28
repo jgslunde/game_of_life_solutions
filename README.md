@@ -103,6 +103,20 @@ for path in glob.glob("found_ships/*.txt"):
 About 390,000 of the ships are from a single search at c/3. They are different combinations of about 6,000
 small pieces side by side.
 
+### Which ships count as different
+Turned or mirrored copies of a ship, and its other generations, count as the same ship. Several ships that
+only fly next to each other are not a new ship. For a pattern with two parts A and B:
+
+| Parts | Counted as a new ship? |
+|---|---|
+| A and B both fly alone, and look the same alone as together | no |
+| A flies alone, B only works next to A | yes, also if A is a known ship |
+| Neither flies alone, they need each other | yes |
+| Both fly alone, but look different together | yes |
+
+The test uses the exact cells in all generations, so two ships may even touch and still be rejected.
+`engine_search` skips the few patterns for which this test would take more than about 100 seconds.
+
 ## Viewer
 ```bash
 python3 -m http.server 8000                      # then open http://localhost:8000
